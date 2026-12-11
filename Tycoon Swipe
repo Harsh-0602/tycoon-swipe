@@ -1,0 +1,1926 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Tycoon Swipe — Build an empire, one swipe at a time</title>
+<meta name="description" content="A free infinite startup game. Swipe through founder dilemmas from a Mumbai chai stall to a New York unicorn, learn a real business lesson on every card, and challenge your friends." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme: light dark;
+  --shell:#e7f6ea; --panel:#ffffff; --panel2:#d9efdd; --ink:#12251a; --muted:#52705c;
+  --line:#bcdcc4; --brand:#07995a; --brand-ink:#ffffff; --gold:#ffb703; --coral:#f04e30;
+  --card:#ffffff; --good:#07995a; --bad:#d63a1e; --shadow:0 22px 50px rgba(0,0,0,.35);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --shell:#0c1e14; --panel:#16301f; --panel2:#1e402a; --ink:#eff8ef; --muted:#a9c6ae;
+    --line:#2b5138; --brand:#1fc978; --brand-ink:#062012; --gold:#ffc233; --coral:#ff7250;
+    --card:#173322; --good:#3dd68c; --bad:#ff8266;
+  }
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; color:var(--ink); overflow:hidden; overscroll-behavior:none;
+  font-family:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:
+    radial-gradient(circle at 15% 10%, rgba(255,183,3,.28), transparent 34%),
+    radial-gradient(circle at 88% 90%, rgba(31,201,120,.30), transparent 38%),
+    radial-gradient(circle at 1px 1px, rgba(255,255,255,.16) 1.4px, transparent 0) 0 0/26px 26px,
+    linear-gradient(160deg,#0a3d27,#052117 70%);
+  display:grid; place-items:center; height:100dvh;
+}
+button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+/* ===== phone / game shell ===== */
+.phone{
+  width:min(480px,100%); height:100dvh; background:var(--shell);
+  display:flex; flex-direction:column; overflow:hidden; position:relative;
+}
+@media(min-width:560px){
+  body{padding:20px}
+  .phone{height:min(920px,calc(100dvh - 40px));border-radius:40px;border:3px solid rgba(255,255,255,.22);box-shadow:var(--shadow)}
+}
+
+/* ===== HUD ===== */
+.hud{
+  flex:none; display:flex; align-items:center; gap:7px;
+  padding:calc(10px + env(safe-area-inset-top,0px)) 14px 8px;
+}
+.chip{
+  display:flex; align-items:center; gap:6px; background:var(--panel); border:2px solid var(--line);
+  border-radius:999px; padding:7px 12px; font-family:"IBM Plex Mono",monospace;
+  font-size:.86rem; font-weight:700; white-space:nowrap;
+}
+.chip span{color:var(--muted);font-size:.62rem;letter-spacing:.1em;text-transform:uppercase}
+.chip.score{background:var(--ink);color:var(--shell);border-color:var(--ink);padding-left:8px}
+.chip.score span{color:var(--gold)}
+.coin{width:22px;height:22px;border-radius:50%;background:var(--gold);color:#5c3d00;display:grid;place-items:center;flex:none}
+.coin svg{width:14px;height:14px}
+.chip[hidden]{display:none}
+.hud:has(#rivalChip:not([hidden])) #streakChip{display:none}
+.icon-btn{
+  width:42px;height:42px;flex:none;border-radius:50%;border:2px solid var(--line);
+  background:var(--panel);color:var(--ink);display:grid;place-items:center;padding:0;
+}
+.icon-btn svg{width:20px;height:20px}
+.icon-btn.first{margin-left:auto}
+
+/* ===== screens ===== */
+.screens{flex:1;min-height:0;display:flex;flex-direction:column}
+.screen{display:none;min-height:0}
+.screen.active{display:flex;flex-direction:column;flex:1}
+.screen.scroll.active{display:block;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px 26px}
+.screen.scroll h2{margin:0;font-size:1.65rem;font-weight:900;letter-spacing:-.02em}
+.screen.scroll .sub{margin:6px 0 16px;color:var(--muted);line-height:1.5;font-size:.94rem}
+.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:.7rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--brand)}
+
+/* ===== play screen ===== */
+#screenPlay{padding:2px 14px 12px;gap:10px}
+.modes{
+  flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;
+  background:var(--panel2);border-radius:18px;padding:4px;
+}
+.mode-btn{
+  border:0;background:transparent;color:var(--ink);border-radius:14px;
+  padding:8px 2px 7px;font-weight:900;font-size:.86rem;line-height:1.1;min-height:48px;
+}
+.mode-btn small{display:block;font-weight:700;color:var(--muted);font-size:.64rem;margin-top:2px}
+.mode-btn[aria-pressed="true"]{background:var(--ink);color:var(--shell);box-shadow:0 6px 14px rgba(0,0,0,.22)}
+.mode-btn[aria-pressed="true"] small{color:var(--gold)}
+.meters{flex:none;display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:7px}
+.meter{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:8px 8px 9px;min-width:0;position:relative}
+.meter .m-label{display:flex;align-items:center;gap:3px;font-size:.6rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.meter .m-label svg{width:13px;height:13px;flex:none}
+.meter .m-value{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:1rem;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meter .bar{height:6px;border-radius:99px;background:var(--panel2);margin-top:5px;overflow:hidden}
+.meter .bar i{display:block;height:100%;width:50%;border-radius:99px;background:var(--brand);transition:width .45s cubic-bezier(.2,.8,.2,1)}
+.meter.warn .bar i{background:var(--coral)}
+.meter.warn .m-value{color:var(--bad)}
+.meter .delta{position:absolute;top:6px;right:8px;font-family:"IBM Plex Mono",monospace;font-size:.68rem;font-weight:700}
+.delta.up{color:var(--good)}.delta.down{color:var(--bad)}
+
+/* ===== stage & swipe card ===== */
+.stage{
+  flex:1;min-height:300px;position:relative;border-radius:30px;overflow:hidden;
+  border:3px solid rgba(0,0,0,.14);box-shadow:inset 0 -18px 34px rgba(0,0,0,.22),0 16px 30px rgba(18,37,26,.20);
+  background:linear-gradient(165deg,var(--stage-a,#0c7a4d),var(--stage-b,#084c31));
+}
+.stage::before{content:"";position:absolute;inset:0;opacity:.15;
+  background:radial-gradient(circle at 1px 1px,#fff 1.4px,transparent 0) 0 0/22px 22px}
+.world-tag{
+  position:absolute;top:12px;left:12px;right:12px;z-index:5;text-align:center;pointer-events:none;
+}
+.world-tag b{
+  display:inline-block;background:rgba(0,0,0,.36);color:#fff;border-radius:999px;padding:7px 11px;
+  font-family:"IBM Plex Mono",monospace;font-size:.68rem;font-weight:700;letter-spacing:.02em;max-width:100%;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.timer-tag{position:absolute;top:52px;right:12px;z-index:6;background:var(--gold);color:#231a02;border-radius:999px;
+  padding:6px 13px;font-family:"IBM Plex Mono",monospace;font-size:.9rem;font-weight:700;display:none;box-shadow:0 8px 16px rgba(0,0,0,.28)}
+.timer-tag.on{display:block}
+.progress-line{position:absolute;left:0;right:0;bottom:0;height:7px;background:rgba(0,0,0,.28);z-index:6}
+.progress-line i{display:block;height:100%;width:0;background:var(--gold);transition:width .5s ease}
+.card-zone{position:absolute;inset:0;z-index:2;display:grid;place-items:center;padding:56px 16px 22px}
+.swipe-card{
+  width:min(384px,100%);max-height:100%;background:var(--card);color:var(--ink);border-radius:28px;
+  padding:22px 22px 18px;text-align:center;box-shadow:0 26px 46px rgba(0,0,0,.38);
+  touch-action:none;user-select:none;-webkit-user-select:none;position:relative;will-change:transform;cursor:grab;
+}
+.swipe-card:active{cursor:grabbing}
+.swipe-card.snap{transition:transform .32s cubic-bezier(.2,.9,.3,1.2)}
+.swipe-card.fly{transition:transform .34s ease-in,opacity .34s ease-in}
+.swipe-card.golden{outline:4px solid var(--gold)}
+.swipe-card.swan{outline:4px solid var(--coral)}
+.stamp{position:absolute;top:16px;z-index:3;font-weight:900;font-size:.92rem;padding:6px 12px;border-radius:10px;
+  border:3px solid currentColor;opacity:0;pointer-events:none;max-width:62%;background:var(--card)}
+.stamp.left{left:14px;color:var(--coral);transform:rotate(-7deg)}
+.stamp.right{right:14px;color:var(--brand);transform:rotate(7deg)}
+.avatar{width:76px;height:76px;border-radius:26px;margin:0 auto 10px;display:grid;place-items:center;color:#fff;
+  font-weight:900;font-size:2rem;box-shadow:0 12px 22px rgba(0,0,0,.22)}
+.who-name{font-weight:900;font-size:1.06rem;line-height:1.15}
+.who-role{color:var(--muted);font-size:.86rem;font-weight:700;margin-top:2px}
+.cat-chip{display:inline-block;margin-top:9px;font-family:"IBM Plex Mono",monospace;font-size:.64rem;font-weight:700;
+  letter-spacing:.11em;text-transform:uppercase;background:var(--panel2);border:1.5px solid var(--line);
+  padding:5px 10px;border-radius:999px}
+.card-text{font-size:clamp(1.3rem,5.6vw,1.58rem);font-weight:800;line-height:1.27;letter-spacing:-.015em;margin:16px 0 0;min-height:4.4em}
+.card-hint{margin-top:14px;padding-top:13px;border-top:2px dashed var(--line);
+  font-size:.8rem;font-weight:700;display:flex;justify-content:space-between;gap:10px;text-align:left}
+.card-hint span:last-child{text-align:right}
+.card-hint .hl{color:var(--coral)}.card-hint .hr{color:var(--brand)}
+
+/* big thumb choices */
+.choices{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choice-btn{
+  border-radius:22px;padding:14px;font-weight:900;font-size:1.02rem;line-height:1.18;min-height:70px;
+  display:flex;align-items:center;gap:10px;text-align:left;border:3px solid transparent;
+  box-shadow:0 10px 20px rgba(18,37,26,.16);
+}
+.choice-btn svg{width:24px;height:24px;flex:none}
+.choice-btn.left{background:var(--panel);color:var(--coral);border-color:var(--coral)}
+.choice-btn.right{background:var(--brand);color:var(--brand-ink);flex-direction:row-reverse;text-align:right}
+.choice-btn:active{transform:scale(.97)}
+.choice-btn:disabled{opacity:.4;box-shadow:none}
+
+/* ===== overlays / sheets ===== */
+.overlay{position:absolute;inset:0;z-index:10;display:none;place-items:center;padding:14px;background:rgba(4,20,12,.58);backdrop-filter:blur(3px)}
+.overlay.on{display:grid}
+.sheet{background:var(--panel);color:var(--ink);border-radius:28px;padding:24px 22px;width:min(430px,100%);
+  max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;box-shadow:var(--shadow)}
+.sheet.center{text-align:center}
+.game-logo{font-weight:900;font-size:2.35rem;line-height:.95;letter-spacing:-.03em}
+.game-logo span{display:block;color:var(--brand)}
+.game-logo i{font-style:normal;color:var(--gold)}
+.sheet h2{margin:14px 0 8px;font-size:1.42rem;font-weight:900;letter-spacing:-.02em;line-height:1.12}
+.sheet p{margin:0 0 12px;color:var(--muted);line-height:1.55;font-size:.95rem}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0 4px}
+.quick div{background:var(--panel2);border:2px solid var(--line);border-radius:16px;padding:11px 6px;font-weight:900;font-size:.82rem;line-height:1.25}
+.quick small{display:block;color:var(--muted);font-weight:700;font-size:.7rem;margin-top:3px}
+.sheet .big-score{font-family:"IBM Plex Mono",monospace;font-size:3rem;font-weight:700;line-height:1;margin:8px 0 2px}
+.rank-line{font-weight:900;color:var(--brand);font-size:1.08rem;margin-bottom:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:18px;padding:15px 18px;
+  font-weight:900;border:3px solid var(--ink);background:var(--ink);color:var(--shell);font-size:1rem;min-height:58px}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#231a02;box-shadow:0 8px 0 #c78d00}
+.btn.gold:active{transform:translateY(4px);box-shadow:0 4px 0 #c78d00}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.play{width:100%;font-size:1.18rem;min-height:66px;margin-top:16px}
+.btn-row{display:grid;gap:9px;margin-top:16px}
+.btn-row.two{grid-template-columns:1fr 1fr}
+.result-fx{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+.fx-chip{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:.84rem;padding:7px 11px;border-radius:999px;background:var(--panel2);border:1.5px solid var(--line)}
+.fx-chip.up{color:var(--good)}.fx-chip.down{color:var(--bad)}
+.lesson-box{background:var(--panel2);border:2px solid var(--line);border-radius:18px;padding:15px 16px;margin-top:12px}
+.lesson-box .l-title{font-family:"IBM Plex Mono",monospace;font-size:.66rem;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--brand)}
+.lesson-box .l-name{font-weight:900;font-size:1.08rem;margin:3px 0 4px}
+.lesson-box p{margin:0;font-size:.93rem}
+.toast{position:absolute;left:50%;top:calc(62px + env(safe-area-inset-top,0px));transform:translate(-50%,16px);z-index:12;background:var(--ink);color:var(--shell);
+  padding:12px 18px;border-radius:999px;font-weight:800;font-size:.92rem;opacity:0;pointer-events:none;transition:.3s;max-width:92%;text-align:center;z-index:60;box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.toast{transform:translate(-50%,-14px)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+#confetti{position:absolute;inset:0;z-index:9;pointer-events:none}
+
+/* ===== worlds / journal / help ===== */
+.world-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.world-item{display:flex;align-items:center;gap:13px;width:100%;text-align:left;background:var(--panel);
+  border:2px solid var(--line);border-radius:22px;padding:14px;color:var(--ink);min-height:80px}
+.world-item .w-dot{width:50px;height:50px;border-radius:17px;flex:none;display:grid;place-items:center;color:#fff;font-weight:900;font-size:1.15rem}
+.world-item .w-name{font-weight:900;font-size:1.02rem;line-height:1.15}
+.world-item .w-sub{color:var(--muted);font-size:.8rem;font-weight:600;line-height:1.4}
+.world-item .w-state{margin-left:auto;flex:none;font-family:"IBM Plex Mono",monospace;font-size:.68rem;font-weight:700;
+  background:var(--panel2);border:1.5px solid var(--line);padding:6px 10px;border-radius:999px}
+.world-item.current{outline:3px solid var(--brand)}
+.world-item.current .w-state{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.world-item.locked{opacity:.52}
+.stat-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.stat-tile{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:12px 6px;text-align:center}
+.stat-tile b{display:block;font-family:"IBM Plex Mono",monospace;font-size:1.12rem}
+.stat-tile span{color:var(--muted);font-size:.66rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.journal-grid{display:grid;gap:9px}
+.j-item{border:2px solid var(--line);background:var(--panel);border-radius:18px;padding:13px 15px;font-size:.94rem;font-weight:900;line-height:1.3}
+.j-item small{display:block;color:var(--muted);font-weight:600;margin-top:3px;line-height:1.45;font-size:.86rem}
+.j-item.locked{opacity:.55}
+.help-card{background:var(--panel);border:2px solid var(--line);border-radius:22px;padding:17px;margin-bottom:12px}
+.help-card h3{margin:0 0 8px;font-size:1.05rem;font-weight:900}
+.help-card p,.help-card li{color:var(--muted);line-height:1.55;font-size:.93rem}
+.help-card p{margin:0}
+.help-card ul{margin:0;padding-left:19px}
+.help-card li{margin:6px 0}
+.help-card b{color:var(--ink)}
+.steps{display:grid;gap:11px}
+.step{display:flex;gap:11px;color:var(--muted);line-height:1.5;font-size:.93rem}
+.step b{color:var(--ink)}
+.step-num{flex:none;width:28px;height:28px;border-radius:50%;background:var(--brand);color:var(--brand-ink);
+  font-weight:900;display:grid;place-items:center;font-size:.88rem}
+
+/* ===== bottom tab bar ===== */
+.tabbar{
+  flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;
+  background:var(--panel);border-top:2px solid var(--line);
+  padding:8px 10px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+}
+.tab-btn{
+  border:0;background:transparent;color:var(--muted);border-radius:16px;min-height:56px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  font-weight:900;font-size:.74rem;padding:6px 2px;
+}
+.tab-btn svg{width:24px;height:24px}
+.tab-btn[aria-pressed="true"]{background:var(--panel2);color:var(--brand)}
+
+
+/* compact start sheet so PLAY always fits the stage */
+#startOverlay .sheet{padding:18px 20px}
+#startOverlay .game-logo{font-size:1.72rem}
+#startOverlay h2{font-size:1.22rem;margin:10px 0 6px}
+#startOverlay p{font-size:.9rem;line-height:1.45;margin-bottom:0}
+#startOverlay .quick{margin:13px 0 0}
+#startOverlay .quick div{padding:8px 5px}
+#startOverlay .btn.play{min-height:58px;margin-top:13px}
+
+/* small / short phones */
+@media(max-width:380px){
+  .chip{padding:6px 9px;font-size:.8rem}
+  .icon-btn{width:38px;height:38px}
+  .mode-btn{font-size:.76rem}
+  .meter{padding:7px 7px 8px}
+  .meter .m-value{font-size:.88rem}
+  .choice-btn{font-size:.92rem;padding:12px}
+  .game-logo{font-size:2rem}
+}
+@media(max-height:720px){
+  .hud{padding-top:calc(6px + env(safe-area-inset-top,0px));padding-bottom:5px}
+  #screenPlay{gap:7px;padding-bottom:9px}
+  .mode-btn{min-height:42px;padding:6px 2px 5px}
+  .mode-btn small{display:none}
+  .meter{padding:6px 8px 7px}
+  .avatar{width:54px;height:54px;border-radius:19px;font-size:1.45rem;margin-bottom:7px}
+  .card-text{font-size:1.2rem;min-height:3.9em;margin-top:11px}
+  .card-zone{padding:50px 13px 16px}
+  .swipe-card{padding:16px 18px 14px}
+  .choice-btn{min-height:60px}
+  .tab-btn{min-height:50px}
+  .sheet{padding:19px}
+  .game-logo{font-size:1.9rem}
+}
+
+/* ===== GAME V2: arcade shell, menu vs in-run states ===== */
+.phone{background:linear-gradient(180deg,var(--shell),var(--panel2))}
+body:not(.in-run) .meters,body:not(.in-run) .choices{display:none}
+body.in-run .modes{display:none}
+.hud .chip{border-width:2.5px;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.icon-btn{border-width:2.5px;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.modes{background:transparent;padding:0;gap:7px}
+.mode-btn{background:var(--panel);border:2.5px solid var(--line);box-shadow:0 4px 0 rgba(0,0,0,.20);border-radius:16px}
+.mode-btn[aria-pressed="true"]{background:var(--gold);color:#231a02;border-color:#231a02;box-shadow:0 4px 0 #231a02}
+.mode-btn[aria-pressed="true"] small{color:#6b4e00}
+.meter{border-width:2.5px;box-shadow:0 3px 0 rgba(0,0,0,.16)}
+.meter .bar{height:8px;border:1.5px solid rgba(0,0,0,.14)}
+.stage{border:3px solid rgba(0,0,0,.35);box-shadow:inset 0 -22px 38px rgba(0,0,0,.30),0 14px 26px rgba(18,37,26,.25)}
+.stage::after{content:"";position:absolute;width:230px;height:230px;border-radius:50%;
+  border:34px solid rgba(255,255,255,.10);right:-95px;bottom:-105px;z-index:1;pointer-events:none}
+.card-zone{padding:50px 14px 16px}
+.swipe-card{display:flex;flex-direction:column;width:min(400px,100%);height:min(470px,100%);max-height:100%;
+  padding:16px 18px 14px;border:3px solid rgba(0,0,0,.55);border-radius:26px;
+  box-shadow:0 10px 0 rgba(0,0,0,.35),0 26px 44px rgba(0,0,0,.35)}
+.swipe-card.pop{animation:cardIn .28s cubic-bezier(.2,.9,.3,1.25)}
+@keyframes cardIn{from{transform:translateY(26px) scale(.94);opacity:.4}to{transform:none;opacity:1}}
+.card-head{display:flex;align-items:center;gap:11px;text-align:left}
+.avatar{width:54px;height:54px;border-radius:18px;margin:0;font-size:1.5rem;flex:none;border:2.5px solid rgba(0,0,0,.3)}
+.card-head .who{min-width:0;flex:1}
+.who-name{font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who-role{font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cat-chip{margin-top:0;flex:none}
+.card-text{flex:1;display:grid;place-items:center;min-height:0;margin:14px 0 4px;
+  font-size:clamp(1.22rem,5.5vw,1.52rem);line-height:1.3;overflow-wrap:break-word}
+.card-hint{margin-top:10px;padding-top:10px;font-size:.76rem}
+.choice-btn{border-width:3px;box-shadow:0 6px 0 rgba(0,0,0,.38);min-height:64px}
+.choice-btn.left{box-shadow:0 6px 0 var(--coral)}
+.choice-btn.right{box-shadow:0 6px 0 rgba(0,0,0,.45)}
+.choice-btn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.4)}
+.btn{box-shadow:0 5px 0 rgba(0,0,0,.4)}
+.btn:active{transform:translateY(3px)}
+.overlay{z-index:30}
+#startOverlay{z-index:10}
+.sheet{border:3px solid rgba(0,0,0,.45);box-shadow:0 10px 0 rgba(0,0,0,.35),var(--shadow)}
+#startOverlay .sheet{display:flex;flex-direction:column;max-height:100%}
+#startOverlay .btn.play{position:sticky;bottom:0}
+.tabbar{border-top-width:3px}
+.tab-btn[aria-pressed="true"]{background:var(--gold);color:#231a02;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.lesson-meta{margin-top:9px;font-family:"IBM Plex Mono",monospace;font-size:.78rem;font-weight:700;color:var(--brand)}
+/* versus */
+.vs-hero{background:linear-gradient(150deg,#123f2a,#071f14);color:#fff;border:3px solid rgba(0,0,0,.5);
+  border-radius:26px;padding:20px;box-shadow:0 8px 0 rgba(0,0,0,.35);margin-bottom:14px;position:relative;overflow:hidden}
+.vs-hero::after{content:"VS";position:absolute;right:8px;bottom:-26px;font-size:6.2rem;font-weight:900;
+  color:rgba(255,183,3,.22);letter-spacing:-.05em}
+.vs-hero h2{color:#fff;position:relative;z-index:1}
+.vs-hero p{color:#cfe8d6;margin:7px 0 0;line-height:1.5;font-size:.94rem;position:relative;z-index:1;max-width:88%}
+.vs-card{background:var(--panel);border:2.5px solid var(--line);border-radius:22px;padding:17px;margin-bottom:12px;
+  box-shadow:0 5px 0 rgba(0,0,0,.14)}
+.vs-card h3{margin:0 0 6px;font-size:1.06rem;font-weight:900}
+.vs-card p{margin:0 0 12px;color:var(--muted);line-height:1.5;font-size:.92rem}
+.vs-card .btn{width:100%}
+.field-label{display:block;font-size:.72rem;font-weight:900;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.text-input{width:100%;border:2.5px solid var(--line);border-radius:15px;background:var(--shell);color:var(--ink);
+  padding:13px 14px;font:inherit;font-weight:700;font-size:.95rem;margin-bottom:11px}
+.text-input:focus{outline:3px solid var(--gold);outline-offset:1px}
+.code-box{background:var(--panel2);border:2.5px dashed var(--brand);border-radius:16px;padding:13px;margin:12px 0;text-align:left}
+.code-box .cb-label{font-size:.68rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--brand)}
+.code-box textarea{width:100%;border:0;background:transparent;color:var(--ink);font-family:"IBM Plex Mono",monospace;
+  font-weight:700;font-size:.84rem;padding:6px 0 2px;resize:none;word-break:break-all;line-height:1.45}
+.code-box small{color:var(--muted);line-height:1.45;display:block;margin-top:4px}
+.incoming{display:none;background:var(--gold);color:#231a02;border:3px solid #231a02;border-radius:20px;
+  padding:15px 16px;margin-bottom:12px;box-shadow:0 5px 0 #231a02;font-weight:800;line-height:1.45}
+.incoming.on{display:block}
+.incoming .btn{width:100%;margin-top:11px;min-height:52px}
+.form-error{color:var(--bad);font-weight:800;font-size:.88rem;line-height:1.45;margin:0 0 11px}
+.code-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.code-actions .btn{min-height:50px;padding:11px 10px;font-size:.92rem}
+/* mastery */
+.mastery-card{background:linear-gradient(150deg,#123f2a,#071f14);color:#fff;border:3px solid rgba(0,0,0,.5);
+  border-radius:24px;padding:17px;margin-bottom:13px;box-shadow:0 7px 0 rgba(0,0,0,.32)}
+.mastery-card .m-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.mastery-card .m-level{font-size:1.45rem;font-weight:900}
+.mastery-card .m-xp{font-family:"IBM Plex Mono",monospace;font-weight:700;color:var(--gold);font-size:.85rem}
+.xp-bar{height:13px;border-radius:99px;background:rgba(255,255,255,.2);border:2px solid rgba(0,0,0,.35);overflow:hidden;margin:11px 0 9px}
+.xp-bar i{display:block;height:100%;width:0;background:var(--gold);border-radius:99px;transition:width .5s ease}
+.mastery-card p{margin:0;color:#cfe8d6;line-height:1.5;font-size:.9rem}
+.mastery-card b{color:#fff}
+.j-item .j-lv{float:right;font-family:"IBM Plex Mono",monospace;font-size:.68rem;font-weight:700;
+  background:var(--panel2);border:1.5px solid var(--line);padding:4px 8px;border-radius:999px;margin-left:8px}
+.j-item .j-pro{display:block;margin-top:8px;background:var(--panel2);border-radius:12px;padding:9px 11px;
+  color:var(--ink);font-weight:700;font-size:.85rem;line-height:1.45}
+.j-item .j-pro b{color:var(--brand);font-family:"IBM Plex Mono",monospace;font-size:.64rem;letter-spacing:.1em;text-transform:uppercase;display:block;margin-bottom:2px}
+@media(max-height:720px){
+  .card-zone{padding:46px 12px 12px}
+  .avatar{width:46px;height:46px;border-radius:15px;font-size:1.25rem}
+  .card-text{font-size:1.14rem;margin-top:10px}
+  .swipe-card{padding:13px 15px 11px}
+  .choice-btn{min-height:56px}
+  #startOverlay .quick{display:none}
+}
+
+@media(max-height:620px){
+  .card-hint{display:none}
+  .avatar{width:40px;height:40px;border-radius:13px;font-size:1.1rem}
+  .card-text{font-size:1.05rem;line-height:1.25}
+  .meter .bar{display:none}
+}
+.money-slot{margin-top:14px;text-align:left}
+.money-slot .ms-label{font-family:"IBM Plex Mono",monospace;font-size:.64rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+.money-slot a{display:block;background:var(--panel2);border:2px solid var(--line);border-radius:15px;padding:12px 14px;color:var(--ink);font-weight:900;text-decoration:none;margin-bottom:8px;line-height:1.35}
+.money-slot a small{display:block;color:var(--muted);font-weight:700;font-size:.8rem;margin-top:2px}
+.stack-actions{display:grid;gap:9px;margin-top:12px}
+.stack-actions .btn{width:100%}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+<div class="phone">
+
+  <!-- HUD -->
+  <header class="hud" aria-label="Run status">
+    <div class="chip score"><span class="coin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6 4 4 6-7"/><path d="M14 8h6v6"/></svg></span><span>Score</span><b id="uiScore">0</b></div>
+    <div class="chip"><span>Day</span><b id="uiDay">1</b></div>
+    <div class="chip" id="streakChip"><span>Streak</span><b id="uiStreak">0</b></div>
+    <div class="chip" id="rivalChip" hidden><span id="rivalLabel">Rival</span><b id="uiRival">0</b></div>
+    <button class="icon-btn first" id="soundBtn" type="button" aria-label="Toggle sound" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path id="soundWaves" d="M15.5 8.5a5 5 0 0 1 0 7" opacity=".25"/></svg>
+    </button>
+    <button class="icon-btn" id="helpBtn" type="button" aria-label="How to play">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3A2.6 2.6 0 1 1 12 12.6V14"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="screens">
+
+    <!-- PLAY -->
+    <main class="screen active" id="screenPlay" aria-label="Play Tycoon Swipe">
+      <div class="modes" role="group" aria-label="Game mode">
+        <button class="mode-btn" type="button" data-mode="endless" aria-pressed="true">Endless<small>No time limit</small></button>
+        <button class="mode-btn" type="button" data-mode="blitz" aria-pressed="false">Blitz<small>60 seconds</small></button>
+        <button class="mode-btn" type="button" data-mode="story" aria-pressed="false">Story<small>30 days</small></button>
+        <button class="mode-btn" type="button" data-mode="duel" aria-pressed="false">Duel<small>15 vs rival</small></button>
+      </div>
+
+      <div class="meters" aria-label="Business meters">
+        <div class="meter" id="mCash">
+          <div class="m-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="3"/></svg>Cash</div>
+          <div class="m-value" id="vCash">—</div><div class="delta" id="dCash"></div><div class="bar"><i id="bCash"></i></div>
+        </div>
+        <div class="meter" id="mFans">
+          <div class="m-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="8" r="3.4"/><path d="M3 20c.6-3.4 3-5 6-5s5.4 1.6 6 5M16.5 5.4a3.4 3.4 0 0 1 0 5.9M18.6 15.3c1.6.7 2.7 2.2 3 4.7"/></svg>Fans</div>
+          <div class="m-value" id="vFans">—</div><div class="bar"><i id="bFans"></i></div>
+        </div>
+        <div class="meter" id="mTeam">
+          <div class="m-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5z"/></svg>Team</div>
+          <div class="m-value" id="vTeam">—</div><div class="bar"><i id="bTeam"></i></div>
+        </div>
+        <div class="meter" id="mBrand">
+          <div class="m-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.8-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.4l6.1-.8z"/></svg>Brand</div>
+          <div class="m-value" id="vBrand">—</div><div class="bar"><i id="bBrand"></i></div>
+        </div>
+      </div>
+
+      <section class="stage" id="stage" aria-label="Game card">
+        <div class="world-tag"><b id="worldTag">World 1 · Chai Stall, Mumbai</b></div>
+        <div class="timer-tag" id="timerTag">60s</div>
+        <canvas id="confetti" aria-hidden="true"></canvas>
+        <div class="card-zone">
+          <article class="swipe-card" id="card">
+            <div class="stamp left" id="stampLeft"></div>
+            <div class="stamp right" id="stampRight"></div>
+            <div class="card-head">
+              <div class="avatar" id="avatar">?</div>
+              <div class="who">
+                <div class="who-name" id="whoName">Your first customer</div>
+                <div class="who-role" id="whoRole">is waiting…</div>
+              </div>
+              <span class="cat-chip" id="catChip">Start</span>
+            </div>
+            <p class="card-text" id="cardText">Press play. Your empire starts with one decision.</p>
+            <div class="card-hint"><span class="hl">← <b id="hintLeft">No</b></span><span class="hr"><b id="hintRight">Yes</b> →</span></div>
+          </article>
+        </div>
+
+        <div class="overlay on" id="startOverlay">
+          <div class="sheet center">
+            <div class="game-logo">TYCOON<span>SWIPE<i>.</i></span></div>
+            <h2 id="startTitle">From ₹6,000 chai stall to a billion-dollar unicorn.</h2>
+            <p id="startText">Swipe left or right on every dilemma. Keep Cash, Fans, Team and Brand alive, unlock 7 worlds, master 30 core lessons — then keep levelling up forever. No two runs are ever the same.</p>
+            <div class="quick">
+              <div>Swipe<small>left or right</small></div>
+              <div>Survive<small>4 meters alive</small></div>
+              <div>Master<small>30 + endless XP</small></div>
+            </div>
+            <button class="btn gold play" id="playBtn" type="button">▶&nbsp; PLAY</button>
+            <p id="saveLine" style="margin:9px 0 0;font-size:.8rem">Pick a mode above, then play. Free · No signup · Progress saves on this device</p>
+          </div>
+        </div>
+
+        <div class="progress-line"><i id="progressBar"></i></div>
+      </section>
+
+      <div class="choices">
+        <button class="choice-btn left" id="btnLeft" type="button" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-7-7 7 7 7"/></svg>
+          <span id="btnLeftText">No</span>
+        </button>
+        <button class="choice-btn right" id="btnRight" type="button" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-7 7 7-7 7"/></svg>
+          <span id="btnRightText">Yes</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- WORLDS -->
+    <section class="screen scroll" id="screenWorlds" aria-label="World map">
+      <div class="eyebrow">World map</div>
+      <h2>7 worlds to conquer</h2>
+      <p class="sub">Reach a world’s cash goal to unlock the next one. Tap any unlocked world to start a run there.</p>
+      <ul class="world-list" id="worldList"></ul>
+    </section>
+
+    <!-- JOURNAL -->
+    <section class="screen scroll" id="screenJournal" aria-label="Tycoon journal">
+      <div class="eyebrow">Tycoon journal</div>
+      <h2>30 core lessons, then mastery forever</h2>
+      <p class="sub">Collect all 30 to finish the core set — the game does not end there. Every repeat card earns Mastery XP, upgrades that lesson Bronze → Silver → Gold → Diamond, unlocks its Pro Play at Silver, and raises your Tycoon Level with no cap.</p>
+      <div class="mastery-card">
+        <div class="m-row"><span class="m-level" id="tycoonLevel">Tycoon Level 1</span><span class="m-xp" id="xpText">0 XP</span></div>
+        <div class="xp-bar"><i id="xpBar"></i></div>
+        <p id="nextGoal"><b>Next goal:</b> collect your first lesson.</p>
+      </div>
+      <div class="stat-tiles">
+        <div class="stat-tile"><b id="statCards">0</b><span>Cards</span></div>
+        <div class="stat-tile"><b id="statRuns">0</b><span>Runs</span></div>
+        <div class="stat-tile"><b id="lessonCount">0/30</b><span>Lessons</span></div>
+        <div class="stat-tile"><b id="bestScore">0</b><span>Best</span></div>
+      </div>
+      <div class="journal-grid" id="journalGrid"></div>
+    </section>
+
+    <!-- VERSUS -->
+    <section class="screen scroll" id="screenVersus" aria-label="Challenge a friend">
+      <div class="vs-hero">
+        <div class="eyebrow" style="color:var(--gold)">Friend versus</div>
+        <h2>Same 15 cards.<br>Higher score wins.</h2>
+        <p>Create a challenge, play your 15 cards, then share your challenge code. Your friend pastes it here and plays the exact same cards to beat your score.</p>
+      </div>
+      <div class="incoming" id="incomingBox"></div>
+      <div class="vs-card">
+        <h3>1 · Create a challenge</h3>
+        <p>You play first and set the score. At the end you get a challenge code to share with your friend.</p>
+        <label class="field-label" for="creatorName">Your name</label>
+        <input class="text-input" id="creatorName" maxlength="14" placeholder="e.g. Harsh" autocomplete="off" />
+        <button class="btn gold" id="createChallengeBtn" type="button">▶&nbsp; Play 15 cards &amp; set score</button>
+      </div>
+      <div class="vs-card">
+        <h3>2 · Accept a friend's challenge</h3>
+        <p>Paste the whole message or just the code your friend sent you. You will get their exact cards and their score to beat.</p>
+        <label class="field-label" for="pasteChallenge">Paste challenge message or code</label>
+        <input class="text-input" id="pasteChallenge" placeholder="Paste challenge message / code here" autocomplete="off" autocapitalize="off" spellcheck="false" />
+        <p class="form-error" id="acceptError" role="alert" hidden></p>
+        <label class="field-label" for="acceptorName">Your name</label>
+        <input class="text-input" id="acceptorName" maxlength="14" placeholder="e.g. Aarav" autocomplete="off" />
+        <button class="btn" id="acceptChallengeBtn" type="button">⚔&nbsp; Accept &amp; play their cards</button>
+      </div>
+      <div class="vs-card">
+        <h3>How the competition works</h3>
+        <p style="margin:0">The code carries the exact cards and the challenger's score — no account, no signup. Finish the cards and the game declares the winner. For a rematch, you play a fresh set of 15 cards, set your score, and share a new code back.</p>
+      </div>
+    </section>
+
+    <!-- HELP -->
+    <section class="screen scroll" id="screenHelp" aria-label="How to play">
+      <div class="eyebrow">How to play</div>
+      <h2>One decision at a time</h2>
+      <p class="sub">Problem → choice → result → lesson → next problem. That is the whole game.</p>
+
+      <div class="help-card">
+        <h3>The loop</h3>
+        <div class="steps">
+          <div class="step"><span class="step-num">1</span><span><b>Swipe the card</b> left or right — or tap the big buttons under it. On a keyboard, use ← →.</span></div>
+          <div class="step"><span class="step-num">2</span><span><b>See the result.</b> Cash, Fans, Team and Brand move, and your score changes.</span></div>
+          <div class="step"><span class="step-num">3</span><span><b>Read the lesson,</b> tap Next card, and keep all four meters above zero.</span></div>
+        </div>
+      </div>
+
+      <div class="help-card">
+        <h3>Your 4 meters</h3>
+        <ul>
+          <li><b>Cash</b> — your money. At zero, you are bankrupt.</li>
+          <li><b>Fans</b> — customers and followers who keep coming back.</li>
+          <li><b>Team</b> — your people and their energy. Push too hard and they quit.</li>
+          <li><b>Brand</b> — trust. One dishonest move can erase years of it.</li>
+        </ul>
+        <p style="margin-top:8px">A choice that lifts Cash often hurts Team or Brand. Balance wins, not maximising one meter.</p>
+      </div>
+
+      <div class="help-card">
+        <h3>4 modes</h3>
+        <ul>
+          <li><b>Endless</b> — no timer, no last card. Play until a meter hits zero.</li>
+          <li><b>Blitz</b> — 60 seconds, results flash fast. Score as much as you can.</li>
+          <li><b>Story</b> — 30 days as CEO. Hit the cash goal before day 30 ends.</li>
+          <li><b>Duel</b> — 15 cards against the Rival Tycoon, or use the <b>Versus</b> tab to share a challenge code with your exact 15 cards and score to beat.</li>
+        </ul>
+      </div>
+
+      <div class="help-card">
+        <h3>Worlds &amp; journal</h3>
+        <p>You start at a Mumbai chai stall with ₹6,000. Reach each world’s cash goal to unlock the next — Kirana Store, D2C Brand, SaaS Startup, Creator Studio, AI Agency, then Unicorn HQ in New York. Every card also teaches one of 30 core business lessons. After all 30, repeats earn Mastery XP, upgrade lessons to Silver, Gold and Diamond, unlock Pro Plays, and raise your Tycoon Level forever — there is always a next level.</p>
+      </div>
+
+      <div class="help-card">
+        <h3>Your progress is saved</h3>
+        <p>Unlocked worlds, journal lessons, Mastery XP, Tycoon Level, best score — and even a run in progress — save automatically after every card <b>on this device and browser</b>. Reload the page or come back tomorrow and you continue where you left off.</p>
+        <p id="saveStatus" style="margin-top:8px"></p>
+        <p style="margin-top:8px"><b>Backup code:</b> copy it to keep your progress safe or move it to another phone. Paste a code here and tap Restore to bring that progress back.</p>
+        <label class="field-label" for="backupCode" style="margin-top:10px">Your backup code</label>
+        <textarea class="text-input" id="backupCode" rows="3" placeholder="Tap “Show my code”, or paste a backup code here" autocomplete="off" autocapitalize="off" spellcheck="false" style="font-family:'IBM Plex Mono',monospace;font-size:.8rem;word-break:break-all"></textarea>
+        <div class="code-actions" style="margin-top:0">
+          <button class="btn ghost" id="showBackupBtn" type="button">Show my code</button>
+          <button class="btn ghost" id="copyBackupBtn" type="button">Copy code</button>
+        </div>
+        <div class="stack-actions">
+          <button class="btn" id="restoreBackupBtn" type="button">Restore from code</button>
+          <button class="btn ghost" id="resetBtn" type="button">Reset my progress</button>
+        </div>
+      </div>
+
+      <div class="help-card">
+        <h3>Why it never repeats</h3>
+        <p>Cards are shuffled every run, their product, customer, rival and city change, results vary in size, and golden or black-swan surprise cards interrupt you. With 7 worlds and 4 modes, no two runs play out the same.</p>
+      </div>
+    </section>
+
+  </div>
+
+<div class="overlay" id="resultOverlay" aria-live="polite">
+          <div class="sheet">
+            <div class="eyebrow" id="resultKicker">Result</div>
+            <h2 id="resultTitle" style="margin-top:6px">Done.</h2>
+            <div class="result-fx" id="resultFx"></div>
+            <div class="lesson-box">
+              <div class="l-title">Business lesson unlocked</div>
+              <div class="l-name" id="lessonName"></div>
+              <p id="lessonText"></p>
+              <div class="lesson-meta" id="lessonMeta"></div>
+            </div>
+            <div class="btn-row"><button class="btn gold" id="nextBtn" type="button">Next card →</button></div>
+          </div>
+        </div>
+
+        <div class="overlay" id="endOverlay">
+          <div class="sheet center">
+            <div class="eyebrow" id="endKicker">Run over</div>
+            <h2 id="endTitle" style="font-size:1.9rem;margin-top:6px">Bankrupt.</h2>
+            <p id="endText"></p>
+            <div class="big-score" id="endScore">0</div>
+            <div class="rank-line" id="endRank"></div>
+            <p id="endMeta" style="font-family:'IBM Plex Mono',monospace;font-size:.85rem"></p>
+            <div class="code-box" id="challengeBox" hidden>
+              <span class="cb-label" id="challengeBoxLabel">Your challenge code</span>
+              <textarea id="challengeCode" readonly rows="2" aria-label="Challenge code"></textarea>
+              <small id="challengeBoxHint">Share it below, or copy the code. Your friend opens Tycoon Swipe, taps Versus, pastes the code, and plays the exact same cards to beat your score.</small>
+              <div class="code-actions">
+                <button class="btn ghost" id="copyCodeBtn" type="button">Copy code</button>
+                <button class="btn gold" id="shareChallengeBtn" type="button">Share challenge</button>
+              </div>
+            </div>
+            <div class="money-slot" id="moneySlot" hidden></div>
+            <div class="btn-row">
+              <button class="btn gold" id="againBtn" type="button">↻&nbsp; Play again</button>
+            </div>
+            <div class="btn-row two">
+              <button class="btn ghost" id="shareBtn" type="button">Score card</button>
+              <button class="btn ghost" id="challengeBtn" type="button">Challenge a friend</button>
+            </div>
+          </div>
+        </div>
+
+          <div class="toast" id="toast" role="status"></div>
+
+  <!-- TAB BAR -->
+  <nav class="tabbar" aria-label="Game menu">
+    <button class="tab-btn" type="button" data-screen="screenPlay" aria-pressed="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"/></svg>
+      Play
+    </button>
+    <button class="tab-btn" type="button" data-screen="screenWorlds" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.5 3.9 5.6 3.9 9S14.6 18.5 12 21c-2.6-2.5-3.9-5.6-3.9-9S9.4 5.5 12 3z"/></svg>
+      Worlds
+    </button>
+    <button class="tab-btn" type="button" data-screen="screenJournal" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h13a1 1 0 0 1 1 1v15H6a1 1 0 0 1-1-1z"/><path d="M5 16a1 1 0 0 1 1-1h13"/></svg>
+      Journal
+    </button>
+    <button class="tab-btn" type="button" data-screen="screenVersus" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l11 11M20 4L9 15"/><path d="M4 4h4M4 4v4M20 4h-4M20 4v4M13.5 16.5 20 20M10.5 16.5 4 20"/></svg>
+      Versus
+    </button>
+  </nav>
+
+</div>
+<script>
+"use strict";
+/* ================= OWNER: MONETIZATION =================
+   This is the ONLY place to paste your money codes after you host
+   the game yourself. Everything is empty by default,
+   so players see NO ads and NO fake sponsor until you fill it in.
+   - adsenseClient + adsenseSlot: create a display ad unit in AdSense,
+     then paste BOTH its publisher ID ("ca-pub-...") and ad-unit slot ID
+     (ads then load only on the end screen, between runs)
+   - affiliateLinks: [{label:"...", note:"...", url:"https://..."}]
+     shown on the end screen as founder recommendations
+   - sponsor: {label:"...", note:"...", url:"https://..."} or null
+     fill ONLY when a real sponsor has paid you               */
+var MONETIZATION={
+ adsenseClient:"",
+ adsenseSlot:"",
+ affiliateLinks:[],
+ sponsor:null
+};
+/* ================= DATA ================= */
+var WORLDS=[
+ {name:"Chai Stall",place:"Mumbai",cur:"₹",locale:"en-IN",unit:100,start:60,target:210,a:"#0c7a4d",b:"#073d27",color:"#0c7a4d",
+  products:["masala chai","cutting chai","ginger chai","bun maska","samosa plate","filter coffee"],
+  customers:["college student","auto driver","office worker","night-shift nurse","local shopkeeper","train commuter"]},
+ {name:"Kirana Store",place:"Delhi",cur:"₹",locale:"en-IN",unit:500,start:80,target:300,a:"#b8641b",b:"#6e3a0d",color:"#b8641b",
+  products:["atta and rice combo","monthly grocery pack","fresh paneer","snack hamper","home-delivery order"],
+  customers:["housing-society aunty","young couple","hostel warden","small cafe owner","retired teacher"]},
+ {name:"D2C Brand",place:"Bengaluru → Global",cur:"$",locale:"en-US",unit:100,start:100,target:380,a:"#1d7fb8",b:"#0d4a70",color:"#1d7fb8",
+  products:["skincare serum","protein bar","wireless earbuds","minimalist backpack","cold-brew kit"],
+  customers:["Instagram shopper","fitness coach","remote worker","college creator","busy parent"]},
+ {name:"SaaS Startup",place:"Austin",cur:"$",locale:"en-US",unit:500,start:120,target:460,a:"#6c4fd8",b:"#3d2a85",color:"#6c4fd8",
+  products:["invoice tool","team inbox","AI meeting notes","booking widget","analytics dashboard"],
+  customers:["agency owner","clinic manager","solo founder","ops lead","freelancer"]},
+ {name:"Creator Studio",place:"Los Angeles",cur:"$",locale:"en-US",unit:1000,start:150,target:560,a:"#c93a6e",b:"#7c1d42",color:"#c93a6e",
+  products:["short-form series","online course","merch drop","live show","newsletter"],
+  customers:["loyal subscriber","brand sponsor","course student","superfan","podcast guest"]},
+ {name:"AI Agency",place:"London",cur:"$",locale:"en-US",unit:2500,start:180,target:680,a:"#0e7d86",b:"#07484e",color:"#0e7d86",
+  products:["AI support agent","lead-qualification system","invoice automation","voice booking agent"],
+  customers:["dental chain owner","law firm partner","e-commerce director","hotel group manager"]},
+ {name:"Unicorn HQ",place:"New York",cur:"$",locale:"en-US",unit:10000,start:250,target:Infinity,a:"#8a6d1a",b:"#4d3d08",color:"#8a6d1a",
+  products:["flagship platform","global app","enterprise suite","marketplace"],
+  customers:["Fortune 500 CIO","global retailer","city government","millions of users"]}
+];
+var LESSONS=[
+ ["Loss Leader","Sell one thing cheap to sell everything else.","Costco has kept its rotisserie chicken at $4.99 since 2009 — the profit comes from memberships, not chicken."],
+ ["Membership Money","Recurring fees beat one-time sales.","Costco earns about half its operating income from membership fees, not from product margins."],
+ ["Free Can Be Profitable","Free at the front, paid at the back.","Zerodha made equity delivery free and still earned ₹4,237 crore profit in FY25 from F&O and intraday orders."],
+ ["Bootstrapped Power","No investors means no one can force you to grow badly.","Zerodha grew from 2010 with no outside funding and no ads — profit from day one discipline."],
+ ["Subscription Engine","Small monthly payments compound into billions.","Duolingo crossed $1B revenue in FY2025, with subscriptions making up about 84% of it."],
+ ["Habit Beats Ads","A daily habit is cheaper than buying attention.","Duolingo's streaks and reminders bring users back free, while ads are a small slice of revenue."],
+ ["Moat","A moat is why customers cannot easily leave you.","Nvidia's CUDA software ecosystem locked in AI developers long before rivals caught up on chips."],
+ ["Default Wins","Whoever owns the default setting owns the market.","Google pays Apple billions a year to stay the default search engine on iPhone."],
+ ["Unit Economics","If one order loses money, a million orders lose more.","Always know: price minus delivery, packaging, fees and refunds. Growth cannot fix a negative unit."],
+ ["CAC vs LTV","Never pay more to get a customer than they will ever pay you.","Customer acquisition cost must stay well below lifetime value, or marketing is just burning cash."],
+ ["Burn Rate","Cash in bank divided by monthly loss = months you survive.","Founders call this runway. Raise or cut costs before it hits zero, not after."],
+ ["Pricing Power","If nobody complains about price, you may be too cheap.","Premium pricing also signals quality — discounting trains customers to wait for sales."],
+ ["Distribution First","A great product nobody sees loses to a good product everybody sees.","Channels — search, social, partnerships — are a product feature, not an afterthought."],
+ ["Word of Mouth","Happy customers are the cheapest sales team.","Referrals convert better than ads because trust travels with the recommendation."],
+ ["Focus","One audience, one problem, one promise.","Trying to serve everyone usually means delighting no one. Niches are where small brands win."],
+ ["Speed of Learning","Ship small, measure, fix. Opinions are cheap; data is not.","A weekly experiment cycle beats a yearly perfect launch."],
+ ["Trust Is Currency","One scandal can erase years of marketing.","Refunds, honesty and consistency compound like interest — in both directions."],
+ ["Cash Flow ≠ Profit","Profitable companies still die waiting to be paid.","Collect fast, pay slow (fairly), and watch the bank balance, not just the report."],
+ ["Hire Slow, Fire Fast","One wrong hire costs more than an empty chair.","Culture and skill both matter; a toxic star player poisons the whole team."],
+ ["Churn Kills Quietly","Losing 5% of customers monthly halves you in a year.","Retention work — onboarding, support, quality — is growth work."],
+ ["Viral Loop","Design sharing into the product itself.","Wordle grew to millions with no marketing because every result was a shareable grid."],
+ ["Network Effects","Each new user makes the product better for everyone.","Marketplaces and social apps get harder to copy as they grow — that is the moat."],
+ ["Timing","Too early looks exactly like being wrong.","Great ideas need the right wave: cheap internet, smartphones, or AI made many winners possible."],
+ ["Scarcity & Drops","Limited supply creates urgency and queues.","Sneaker drops and limited menus turn products into events people talk about."],
+ ["Anchor Pricing","Show the expensive option first; the middle looks reasonable.","Menus and pricing pages use anchors to guide choices without forcing them."],
+ ["Copy the Best, Add One Twist","Originality is often a proven model in a new place.","Many giants started as a working idea adapted to a new market or audience."],
+ ["Say No to Bad Revenue","Some customers cost more than they pay.","Firing a demanding, low-margin client frees time for profitable ones."],
+ ["Systems Over Heroics","If it only works when you are awake, it does not scale.","Checklists and automation turn founder effort into company assets."],
+ ["Data Over Drama","Decide with numbers, not the loudest voice in the room.","Track 3–5 metrics weekly: cash, customers, churn, margin, repeat rate."],
+ ["Long Game","Compounding rewards whoever survives longest.","Most overnight successes took years of unglamorous consistency first."]
+];
+
+var PRO_PLAYS=[
+ "Track profit per basket, not per item. The cheap hero product only works if the rest of the basket pays.",
+ "Price membership below the savings members feel they get — renewal should feel like a no-brainer, not a bill.",
+ "Free must push users toward the paid moment: free delivery, paid speed; free use, paid power.",
+ "Profit is negotiating power. A bootstrapped founder can say no to bad deals, bad clients and bad growth.",
+ "Annual plans and saved payment details cut churn more than discounts do. Make staying the default.",
+ "Trigger, action, reward, repeat. Design the daily loop first; monetise the habit second.",
+ "Switching costs are a moat: saved data, integrations and learned workflows make leaving painful.",
+ "Fight for the default slot — pre-installed, first result, saved card. Defaults quietly take most of the market.",
+ "Include support, refunds, payment fees and your own time in unit cost. Hidden costs kill 'profitable' products.",
+ "Watch payback period: if a customer takes 12 months to repay their acquisition cost, growth eats cash.",
+ "Cut costs while you still have options. Forced cuts later are deeper and damage trust.",
+ "Test higher prices on new customers first. Keep loyal customers grandfathered and grateful.",
+ "Master one distribution channel before opening the second. Half-built channels produce half results.",
+ "Ask for the referral at the peak delight moment — right after delivery, result or win.",
+ "Every 'yes' to a new audience is a 'no' to depth for your best audience. Protect the core.",
+ "Change one variable per experiment, or you will never know what actually worked.",
+ "Publish your mistake and your fix before others publish it for you. Speed of honesty is the brand.",
+ "Invoice the same day, take deposits for big work, and never let one client be most of your revenue.",
+ "Use a paid trial project before a full hire. Real work reveals what interviews cannot.",
+ "Track churn by signup month (cohort). Averages hide whether new customers are staying better or worse.",
+ "Put the share moment right after a win, when pride is highest — that is when people post.",
+ "Win density in one city or niche first. Network effects need concentration before expansion.",
+ "Watch infrastructure cost curves: when a key input gets 10x cheaper, a new category opens.",
+ "Scarcity must be real. Fake countdowns train customers to distrust every future offer.",
+ "Three tiers, middle one highlighted. The expensive tier exists to make the middle look smart.",
+ "Copy the proven model, then localise payments, language and habits. The twist is usually local.",
+ "Measure margin per support hour. A client who needs constant attention may be your most expensive sale.",
+ "The third time you repeat a task, document it. Systems turn founder hours into company assets.",
+ "Pick one north-star metric plus one guardrail metric, so growth never quietly destroys quality.",
+ "Survival is a strategy: staying alive keeps every future opportunity open to you."
+];
+var NAMES=["Priya","Arjun","Meera","Rohan","Sara","James","Aisha","Kenji","Maria","Liam","Ananya","Diego","Fatima","Noah","Kavya","Oliver","Zara","Mateo","Ishaan","Emma"];
+var RIVALS=["ChaiPoint","QuickKart","GlowLab","FlowDesk","ClipFarm","AgentWorks","MegaMart","NovaSoft","UrbanNest","PixelPop"];
+var CITIES=["Pune","Jaipur","Toronto","Sydney","Dubai","Berlin","Singapore","Chicago","Hyderabad","Manchester"];
+/* Card format: [world(-1=any), role, category, text, leftLabel, leftResult, leftFx, rightLabel, rightResult, rightFx, lesson]
+   fx = [cash units, fans, team, brand] ; {p}=product {c}=customer {r}=rival {city} */
+var CARDS=[
+/* ---- any world ---- */
+[-1,"Investor","Money","An investor offers big cash for 50% of your company. Take it?","Keep control","You stay boss. Growth is slower, but every decision is yours.",[0,0,4,3],"Take the money","Cash floods in. So do board meetings and opinions.",[26,4,-3,-2],3],
+[-1,"Customer","Pricing","A {c} says your {p} is too expensive and asks for 40% off.","Hold the price","They walk away — but your margin and pride survive.",[-2,-4,0,4],"Give the discount","Sale saved. Word spreads that your prices are negotiable.",[3,5,0,-4],11],
+[-1,"Rival founder","Competition","{r} just copied your {p} and priced it 30% cheaper.","Cut your price","A price war begins. Both of you bleed margin.",[-6,4,0,-2],"Out-serve them","You add faster support and a personal touch. Loyal fans stay.",[-3,2,2,6],6],
+[-1,"Team member","Team","Your best employee asks for a big raise — or they join {r}.","Let them go","The team watches a star walk out. Morale dips.",[2,-2,-9,-2],"Pay the raise","Expensive, but the engine of your business stays.",[-7,0,7,2],18],
+[-1,"Influencer","Marketing","An influencer wants a fat fee to promote your {p} to 2 million followers.","Skip it","No fame today. Your cash stays safe.",[0,0,0,0],"Pay for the post","Views explode. Half are real buyers, half are bots.",[-9,11,0,3],12],
+[-1,"Supplier","Operations","Your supplier raises prices 25% with one day's notice.","Find a new supplier","Two rough weeks, then better terms than before.",[-4,-3,1,0],"Accept and pass it on","Customers notice the price hike immediately.",[2,-6,0,-3],8],
+[-1,"Journalist","Brand","A journalist wants to feature your story — but also asks about last month's mistake.","Tell the truth","The honest story wins respect and new fans.",[2,6,1,7],"No comment","The article runs anyway, with a suspicious tone.",[0,-2,0,-6],16],
+[-1,"Customer","Product","Fans keep asking for a feature you think is useless.","Build what you believe","Your vision stays pure. Requests keep piling up.",[-2,-5,2,1],"Build what they ask","They love it. You quietly admit they were right.",[-5,9,0,4],15],
+[-1,"Accountant","Money","Your accountant says: profitable on paper, but cash runs out in 6 weeks.","Cut costs now","Painful cuts, but the business survives.",[8,-2,-6,0],"Chase big sales","One whale client could save you… or not.",[-3,5,-2,2],17],
+[-1,"Partner","Growth","A big chain in {city} wants to stock your {p} — with brutal margins.","Stay independent","Slow, steady, and fully yours.",[2,0,2,3],"Sign the deal","Volume explodes. Margin per sale shrinks to crumbs.",[12,9,-4,-2],8],
+[-1,"Employee","Team","Your team is burnt out after a record month. Another big order just landed.","Rest the team","You turn down money. People come back stronger.",[-5,0,10,3],"Push one more week","Order delivered. Two resignations follow.",[9,3,-11,-1],27],
+[-1,"Customer","Trust","A bug / mistake overcharged 500 customers by a small amount.","Refund everyone","Costly today, legendary for trust tomorrow.",[-8,4,1,10],"Stay quiet","Most never notice. The ones who do, post screenshots.",[5,-6,0,-10],16],
+[-1,"Mentor","Strategy","Your mentor says: 'You are serving too many types of customers. Pick one.'","Serve everyone","Growth is messy and support is chaos.",[4,4,-5,-2],"Pick one niche","Smaller market, sharper product, happier fans.",[-2,3,3,6],14],
+[-1,"Platform","Distribution","A platform offers to feature your {p} on its homepage — for 30% commission.","Say no","You keep margin, lose a flood of new customers.",[1,-3,0,1],"Take the spotlight","Sales triple overnight. The platform now owns your customers.",[11,10,0,-3],7],
+[-1,"Customer","Retention","A loyal {c} of 2 years is about to cancel / stop coming.","Let them go","One less fan. The door stays open.",[0,-4,0,0],"Call them personally","A 10-minute call saves the relationship — and reveals a fix.",[-2,6,1,5],19],
+[-1,"Rival founder","Competition","{r} is spreading a false rumour about your {p} online.","Ignore it","It fades in a week. Your fans defend you.",[0,1,0,2],"Fight publicly","Drama brings views — and makes you look petty.",[2,6,0,-5],16],
+/* ---- World 1 Chai ---- */
+[0,"Regular customer","Pricing","Your regular {c} says the new stall sells {p} for ₹5 less.","Match ₹5 less","Queue grows, profit per cup nearly vanishes.",[-3,7,0,-1],"Add a free biscuit","Same price, extra love. Regulars stay loyal.",[-2,5,0,5],0],
+[0,"College student","Growth","Students want a monthly chai pass: unlimited {p}, one flat fee.","No passes","Simple cash, every single day.",[3,0,0,1],"Launch the pass","Cash upfront, students bring friends daily.",[9,8,-3,3],1],
+[0,"Municipal officer","Rules","An officer says your stall needs a new licence — ₹8,000 and 3 weeks of paperwork.","Pay and apply","Legal, safe, and finally stress-free.",[-8,0,1,5],"Keep stalling","Every inspection day is a panic day.",[3,0,-3,-4],16],
+[0,"Office manager","B2B","An office nearby wants 100 cups of {p} delivered every morning.","Too much work","You focus on walk-ins. Calm mornings.",[2,0,2,0],"Take the contract","Guaranteed daily income. 5 AM starts begin.",[11,4,-5,3],17],
+[0,"Helper","Team","Your helper wants Sundays off. Sunday is your busiest day.","No Sundays off","He quits within a month. Finding help is hard.",[4,0,-8,0],"Rotate Sundays","You work Sundays yourself. He stays for years.",[-2,0,7,2],18],
+[0,"Food blogger","Marketing","A food blogger will review your stall if the {p} is free for her whole crew.","Charge normally","No review. Your regulars respect the honesty.",[2,0,0,2],"Free for the crew","Her reel hits 400K views. Queue out the gate.",[-4,12,0,4],20],
+[0,"Supplier","Operations","Milk prices jumped. Your {p} margin is almost zero this week.","Raise price ₹2","Some grumbling, margin saved.",[5,-4,0,-1],"Shrink the cup","Nobody notices… for exactly 4 days.",[4,-5,0,-4],11],
+[0,"Neighbour","Brand","The paan shop next door wants to share your space and split rent.","Keep your space","Full control, full rent.",[-3,0,1,1],"Share the space","Rent halves, footfall doubles. Chai + paan combo.",[6,6,-1,2],21],
+/* ---- World 2 Kirana ---- */
+[1,"Housing society","Growth","A housing society wants monthly grocery packs delivered to 200 flats.","Walk-ins only","Steady shop, steady life.",[3,0,1,1],"Sign them up","Predictable monthly revenue. Delivery chaos begins.",[12,8,-5,3],1],
+[1,"Customer","Trust","A {c} asks for monthly credit — pay at month-end, like the old days.","Cash only","Safer cash, some customers drift to rivals.",[4,-4,0,0],"Give credit (khata)","Loyalty skyrockets. Chasing payments becomes a job.",[6,8,-3,4],16],
+[1,"Delivery app","Distribution","A delivery app wants your store listed — 22% commission per order.","Stay offline","Your margins, your customers, your rules.",[2,-2,0,2],"Join the app","Orders flood in from 3 km away. Fees sting.",[10,10,-3,-2],12],
+[1,"Wholesaler","Operations","Buy 6 months of stock at 18% discount — if you pay everything today.","Buy monthly","Cash stays flexible for surprises.",[2,0,0,0],"Bulk deal","Huge saving. Godown is full, cash is empty.",[-6,0,0,2],17],
+[1,"Customer","Product","Customers ask for imported snacks and Korean noodles you never stocked.","Stick to basics","Your shelves stay simple and profitable.",[3,-2,0,1],"Stock the trend","Teens flock in. Some packs expire unsold.",[7,7,0,2],15],
+[1,"Staff","Team","Your delivery boy wants a scooter instead of his cycle. It costs ₹60,000.","Keep the cycle","Slow deliveries, happy bank balance.",[2,-3,-2,0],"Buy the scooter","Deliveries double. He treats it like his own.",[-7,6,5,2],27],
+[1,"Rival store","Competition","A shiny supermarket opened across the road with AC and offers.","Compete on price","Margin war with a giant. Painful.",[-6,3,0,-2],"Compete on service","Home delivery in 15 min, credit, and knowing every name. You win your lane.",[-2,5,2,7],6],
+[1,"Bank manager","Money","The bank offers a loan to renovate the store and add a freezer section.","No loan, no stress","Old look, zero EMI, peaceful sleep.",[2,0,2,0],"Renovate big","Footfall jumps 40%. EMI day is scary every month.",[9,8,-2,4],10],
+/* ---- World 3 D2C ---- */
+[2,"Customer","Pricing","Your {p} sells out every drop. Raise the price 20%?","Keep price, grow volume","Fans love you. Stock-outs frustrate them.",[6,6,-2,4],"Raise 20%","Fewer buyers, fatter margins, premium image.",[9,-4,0,3],11],
+[2,"Ad platform","Marketing","Ads that cost $5 per customer now cost $14. Your {p} sells for $39.","Pause ads","Sales dip, but every order is profitable.",[-2,-5,0,1],"Keep spending","Growth at any cost. The maths quietly bleeds.",[4,8,0,-2],9],
+[2,"Creator","Marketing","A creator with 800K followers wants 15% of every sale via her code.","Flat fee instead","Predictable cost, smaller push.",[-4,5,0,2],"Revenue share","She promotes like a co-founder. Sales surge.",[10,10,0,3],13],
+[2,"Factory","Operations","Your factory offers cheaper production if you accept slightly lower quality.","Keep quality","Costs more. Returns stay near zero.",[-4,2,0,6],"Go cheaper","Margin up, 1-star reviews up faster.",[7,-6,0,-8],16],
+[2,"Customer","Retention","Repeat buyers are only 18%. A subscription box could fix that.","One-time sales only","Simple operations, constant ad spend.",[3,0,1,0],"Launch subscription","Predictable revenue. Churn becomes your new boss.",[9,5,-3,3],4],
+[2,"Retail chain","Distribution","A national retailer wants your {p} in 300 stores.","Online only","You own the customer and the data.",[4,2,0,3],"Go retail","Instant scale. They dictate price and terms.",[13,9,-4,-2],12],
+[2,"Customer","Trust","A viral post claims your {p} results are exaggerated.","Post real data","Transparency wins the comments section.",[-2,4,1,8],"Delete and block","Screenshots spread. Streisand effect in full.",[0,-5,0,-8],16],
+[2,"Designer","Brand","Limited-edition packaging would cost double but look collectible.","Standard packaging","Margin protected, shelf appeal average.",[4,0,0,0],"Limited edition","Unboxing videos everywhere. Sold out in 2 days.",[6,9,0,6],23],
+/* ---- World 4 SaaS ---- */
+[3,"Enterprise client","Sales","A big company wants your {p} — if you build 5 custom features just for them.","Stay focused","Your roadmap serves thousands, not one logo.",[3,3,2,2],"Build for the whale","Huge contract. Your product becomes their product.",[14,-3,-4,-1],14],
+[3,"User","Pricing","Free users love your {p} but only 2% upgrade to paid.","Keep free generous","Growth is fast, revenue is slow.",[0,9,-2,3],"Tighten free plan","Upgrades jump. Some free users leave angry.",[9,-5,0,-1],2],
+[3,"Engineer","Team","Your lead engineer wants to rebuild the whole system 'properly'. 3 months, no new features.","Ship features","Customers see progress every week.",[6,4,-4,1],"Rebuild it right","Painful pause. Then speed doubles for years.",[-5,-2,6,2],27],
+[3,"Customer","Churn","Churn jumped to 8% monthly. Exit surveys say: 'too complex to set up'.","Add more features","Power users cheer. New users still quit.",[3,2,-2,0],"Fix onboarding","Setup in 5 minutes. Churn halves.",[-4,7,2,5],19],
+[3,"Investor","Money","Raise $2M now at a good valuation, or grow profitably and raise later?","Stay profitable","Slow, free, and alive forever.",[5,1,3,2],"Raise the round","Hiring spree begins. So does the pressure.",[18,5,-3,2],10],
+[3,"Rival founder","Competition","{r} launched an AI version of your {p} and it is genuinely good.","Ignore AI hype","Your loyal base stays… for now.",[2,-4,0,-2],"Ship your AI fast","Rough first version, but you are back in the race.",[-7,7,-3,4],22],
+[3,"Support lead","Operations","Support tickets doubled. Hire 2 agents or build a help centre + chatbot?","Hire humans","Customers feel cared for. Costs climb.",[-6,5,3,5],"Automate support","Instant answers, some robotic frustration.",[-3,3,-1,1],27],
+[3,"Partner","Distribution","An agency wants to resell your {p} to its 200 clients for 40% commission.","Sell direct only","Full margin, slower reach.",[4,1,0,2],"Partner up","200 clients overnight. You never meet them.",[11,9,0,-1],12],
+/* ---- World 5 Creator ---- */
+[4,"Brand sponsor","Money","A sponsor offers big money to promote a product you would never use.","Refuse it","Fans notice. Trust compounds.",[-3,4,0,9],"Take the deal","Easy money. Comments turn suspicious.",[13,-6,0,-9],16],
+[4,"Audience","Content","Your audience wants daily videos. You can barely do 3 a week well.","Quality over quantity","Slower growth, every video is an event.",[3,3,4,5],"Go daily","Algorithm loves you. You start hating Mondays.",[8,10,-9,1],5],
+[4,"Platform","Distribution","The platform changed its algorithm. Your reach dropped 60% overnight.","Wait it out","Reach slowly recovers. Rent is due now.",[-4,-6,0,0],"Build your own list","Email + community you actually own. Freedom.",[-3,5,2,5],7],
+[4,"Student","Product","Fans ask for a course teaching exactly how you built your {p}.","Stay a creator","Focus on content, skip the teaching business.",[4,2,1,1],"Launch the course","One launch earns more than a year of ads.",[15,6,-4,4],4],
+[4,"Editor","Team","Your editor wants equity instead of salary. They basically run the channel with you.","Salary only","Clean cap table, quiet resentment.",[2,0,-5,0],"Share equity","They now think like an owner. Output doubles.",[-2,3,8,2],18],
+[4,"Superfan","Community","A superfan offers to run your Discord / community for free.","Keep control","Community stays small and calm.",[1,0,1,1],"Let them lead","Community explodes. Drama moderation begins.",[2,9,-2,3],21],
+[4,"Rival creator","Competition","A bigger creator copied your {p} format frame by frame.","Call them out","Drama views pour in. So does negativity.",[5,7,0,-4],"Out-create them","You evolve the format. Copycats chase yesterday.",[4,6,3,6],25],
+[4,"Merch partner","Money","Merch partner wants 50% margin for handling everything.","Do it yourself","More margin, you become a warehouse manager.",[7,3,-5,1],"Let them handle it","Less margin, zero headaches, fans get quality.",[8,5,2,3],27],
+/* ---- World 6 AI Agency ---- */
+[5,"Client","Sales","A client wants an AI agent but has messy data and no process. Big cheque though.","Fix data first (paid audit)","Slower start, project actually succeeds.",[7,2,2,6],"Build it anyway","Demo wows, reality breaks. Refund talks begin.",[9,-4,-4,-6],16],
+[5,"Client","Pricing","Charge per hour, or a flat monthly retainer for your {p}?","Hourly billing","Every hour paid. Clients watch the clock.",[6,0,-2,0],"Monthly retainer","Predictable income, clients relax and expand.",[10,4,2,4],1],
+[5,"Engineer","Team","AI tools let one engineer do the work of three. Hire juniors or stay lean?","Stay lean, pay stars","Tiny team, huge margins, key-person risk.",[8,0,3,2],"Build a team","Capacity grows. Management becomes your job.",[5,4,-3,2],27],
+[5,"Client","Trust","Your agent made a wrong promise to a client's customer.","Own it + fix free","Client respects the honesty, stays for years.",[-5,2,1,8],"Blame the AI model","Client hears excuses. Contract wobbles.",[2,-4,0,-8],16],
+[5,"Partner","Distribution","An accounting firm will send you clients for 20% of first-year fees.","Find clients yourself","Full margin, feast-or-famine pipeline.",[4,1,0,1],"Partner channel","Steady referrals from people clients already trust.",[11,7,0,3],12],
+[5,"Client","Product","Every client asks for the same automation. Productise it into a tool?","Stay a service","Custom work, premium prices, no scale.",[7,2,-2,1],"Build the product","Build once, sell 100 times. Support queue appears.",[-4,9,-3,4],21],
+[5,"Sales lead","Growth","A prospect wants a free 2-week pilot before signing.","Paid pilot only","Serious buyers only. Fewer, better clients.",[5,1,2,3],"Free pilot","They love it… then ask for 2 more free weeks.",[-3,6,-4,0],9],
+[5,"Regulator","Rules","New AI disclosure rules: bots must tell users they are bots.","Comply early","Clients see you as the safe pair of hands.",[-3,2,1,7],"Wait and see","Competitors win 'compliant' deals first.",[3,-3,0,-5],16],
+/* ---- World 7 Unicorn ---- */
+[6,"Board","Strategy","The board wants international expansion this year. Your home market is still growing.","Win home first","Depth beats breadth. Profits deepen.",[9,4,2,3],"Expand globally","Flags on a map, fires in 6 time zones.",[6,11,-6,4],14],
+[6,"Acquirer","Money","A giant offers to buy your company for life-changing money.","Keep building","The mission continues. Risk continues too.",[4,3,5,4],"Sell the company","Everyone gets rich. The story ends here.",[30,2,-4,2],29],
+[6,"Press","Brand","A magazine wants you on the cover: 'The Next Big Thing'.","Stay low-key","Team focuses. Recruiting is harder.",[3,0,3,1],"Take the cover","Hiring gets easy. Expectations get insane.",[5,9,-2,7],12],
+[6,"CTO","Team","Your CTO says the platform will crack at 10x users. Rebuild now?","Scale and pray","Growth continues… until the outage.",[10,6,-3,-2],"Rebuild the core","A quiet quarter, then bulletproof scale.",[-8,-1,5,4],27],
+[6,"Regulator","Rules","Regulators in 3 countries are asking questions about your {p}.","Cooperate fully","Slow, expensive, and ultimately trusted.",[-7,1,0,7],"Fight in court","Headlines for months. Users pick sides.",[-4,4,-2,-6],16],
+[6,"Employee","Team","Early employees want to cash out some shares. It will cost the company cash.","Say no","Cash preserved, morale quietly cracks.",[6,0,-7,-1],"Let them cash out","Loyalty for life. New hires hear the story.",[-9,2,9,5],18],
+[6,"Rival founder","Competition","{r} raised $500M to crush you with free pricing.","Match free pricing","A war of wallets. Theirs is bigger.",[-12,8,0,-2],"Win on trust + depth","Enterprises pay for reliability, not free toys.",[8,3,2,7],6],
+[6,"Customer","Product","Millions ask for a cheaper lite version of your {p}.","One premium product","Margins stay fat, market stays niche.",[9,1,1,3],"Launch lite tier","Flood of new users. Support costs flood too.",[7,12,-4,2],2]
+];
+var GOLDEN=[
+ ["Lucky break","Surprise","Your {p} just got featured by a huge account — free! Orders are pouring in.","Ride the wave","You work the weekend and bank the fame.",[16,12,-4,6],"Raise prices fast","Scarcity pricing works. Some fans feel used.",[20,4,0,-4],20],
+ ["Old customer","Surprise","A customer from day one returns — now running a big company — and wants a huge order.","Give a loyal discount","They become your biggest champion.",[14,6,1,7],"Charge full price","Fair price, paid happily, story told everywhere.",[18,3,0,3],13],
+ ["Award night","Surprise","You won 'Startup of the Year' in {city}. Cameras everywhere.","Thank the team","Team pride explodes. Hiring gets easy.",[6,8,8,8],"Thank yourself","Clip goes viral for the wrong reason.",[6,6,-7,-3],18],
+ ["Viral moment","Surprise","A customer video about your {p} hit 5 million views overnight.","Reply to everyone","Community love turns into sales.",[12,13,-3,6],"Launch a limited drop","Sold out in hours. FOMO is a strategy.",[17,8,0,3],23]
+];
+var SWANS=[
+ ["Crisis","Black swan","Your main supplier / platform just shut down with zero notice.","Scramble for backup","Expensive week. You survive leaner.",[-11,-4,-3,-1],"Pause and rebuild","Lost sales, but a stronger setup emerges.",[-8,-7,2,2],10],
+ ["Crisis","Black swan","A fake review bomb / troll attack is hammering your rating.","Respond calmly, publicly","Real customers rally to defend you.",[-3,3,0,5],"Panic-discount everything","Sales recover, margin does not.",[-9,5,0,-3],16],
+ ["Crisis","Black swan","Costs spiked 40% overnight — rent, fees, everything.","Raise prices openly","Fans respect the honesty note you posted.",[2,-5,0,3],"Absorb it silently","Margin quietly dies for a quarter.",[-10,1,-2,1],8],
+ ["Crisis","Black swan","Your key person / partner just quit to join {r}.","Promote from within","The team steps up. Culture wins.",[-4,0,4,3],"Hire a star fast","Expensive, brilliant, culture clash risk.",[-9,2,-2,1],18]
+];
+
+/* ================= STATE ================= */
+var $=function(id){return document.getElementById(id)};
+var S={
+ mode:"endless", playing:false, busy:false, world:0, unlocked:0,
+ cash:60, fans:60, team:55, brand:50, day:1, score:0, streak:0,
+ best:0, cardsPlayed:0, runs:0, lessons:{}, recent:[], card:null,
+ timer:null, timeLeft:60, rival:0, decisions:0, sound:false, milestone:0,
+ xp:0, runXP:0, lessonCounts:{}, challenge:null, rng:null, pendingCode:"", runToken:0, lastSpecial:-1
+};
+var MODE_INFO={
+ endless:{title:"From ₹6,000 chai stall to a billion-dollar unicorn.",text:"Swipe left or right on every dilemma. Keep Cash, Fans, Team and Brand alive, unlock 7 worlds, master 30 core lessons — then keep earning XP and levelling up forever."},
+ blitz:{title:"60 seconds. How many decisions can you survive?",text:"Same empire, no time to think. Results flash fast and the next card is already coming. Speed plus balance wins."},
+ story:{title:"30 days as CEO. Hit the cash target to win.",text:"One card is one day. Reach the world cash target within 30 days without letting any meter hit zero."},
+ duel:{title:"You vs the Rival Tycoon. 15 cards, winner takes all.",text:"Every decision scores points — and the rival scores too. Want a real opponent? Use the Versus tab to share a challenge code with your exact 15 cards."}
+};
+var RNG_STATE=null;
+function rand(){return S.rng?S.rng():Math.random()}
+function rnd(a,b){return a+rand()*(b-a)}
+function pick(arr){return arr[Math.floor(rand()*arr.length)]}
+function mulberry32(seed,state){var sd=(typeof state==="number")?state|0:seed|0;RNG_STATE=sd;return function(){sd=sd+0x6D2B79F5|0;RNG_STATE=sd;var t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function tycoonLevel(xp){return Math.floor(Math.sqrt(xp/120))+1}
+function xpForLevel(lv){return 120*(lv-1)*(lv-1)}
+function fmtCash(units){
+ var w=WORLDS[S.world], v=Math.round(units*w.unit);
+ return w.cur+new Intl.NumberFormat(w.locale).format(v);
+}
+/* ================= SAVE ON THIS DEVICE =================
+   Progress AND the run in progress are saved after every card, so a
+   reload resumes exactly where the player left off. The save is
+   mirrored to every storage the browser allows (localStorage,
+   IndexedDB, a cookie, window.name) because some in-app browsers
+   block or clear one of them; on load the newest copy wins. It is
+   still per device/browser (no account) — the backup code in Help
+   moves progress to another phone. */
+var SAVE_KEY="tycoon-swipe-save-v1";
+var SAVE_PREFIX="tycoon-swipe-save:";
+S.saveReady=false;S.idbReady=false;S.lastSaveT=0;S.savedRun=null;S.cardDone=false;S.userActed=false;
+function snapshot(){
+ var run=null;
+ if(S.playing){
+  run={mode:S.mode,world:S.world,cash:S.cash,fans:S.fans,team:S.team,brand:S.brand,
+   day:S.day,score:S.score,streak:S.streak,rival:S.rival,decisions:S.decisions,
+   recent:S.recent,milestone:S.milestone,lastSpecial:S.lastSpecial,runXP:S.runXP,
+   challenge:S.challenge,timeLeft:S.timeLeft,rngState:(typeof RNG_STATE==="number"?RNG_STATE:null),
+   card:S.cardDone?null:S.card,pending:S.pending||null};
+ }
+ return {v:2,t:Date.now(),unlocked:S.unlocked,best:S.best,cardsPlayed:S.cardsPlayed,
+  runs:S.runs,lessons:S.lessons,lessonCounts:S.lessonCounts,xp:S.xp,sound:S.sound,
+  creatorName:($("creatorName")?$("creatorName").value:""),
+  acceptorName:($("acceptorName")?$("acceptorName").value:""),run:run};
+}
+var idbTimer=null;
+function idbWrite(json){
+ if(!S.idbReady||!window.indexedDB)return;
+ clearTimeout(idbTimer);
+ idbTimer=setTimeout(function(){
+  try{
+   var req=indexedDB.open("tycoon-swipe",1);
+   req.onupgradeneeded=function(){req.result.createObjectStore("save");};
+   req.onsuccess=function(){
+    try{req.result.transaction("save","readwrite").objectStore("save").put(json,"progress");}catch(e){}
+   };
+  }catch(e){}
+ },250);
+}
+function saveProgress(){
+ if(!S.saveReady)return;
+ if(!S.idbReady&&!S.userActed){updateSaveLine();return;}
+ var snap=snapshot(),json;
+ try{json=JSON.stringify(snap);}catch(e){return;}
+ S.lastSaveT=snap.t;
+ try{localStorage.setItem(SAVE_KEY,json);}catch(e){}
+ try{window.name=SAVE_PREFIX+json;}catch(e){}
+ try{
+  if(json.length<3600)document.cookie="tycoonSwipeSave="+encodeURIComponent(json)+
+   ";max-age=31536000;path=/;SameSite=Lax";
+ }catch(e){}
+ idbWrite(json);
+ updateSaveLine();
+}
+function storageWorks(){
+ try{
+  localStorage.setItem(SAVE_KEY+"-probe","1");
+  var ok=localStorage.getItem(SAVE_KEY+"-probe")==="1";
+  localStorage.removeItem(SAVE_KEY+"-probe");
+  if(ok)return true;
+ }catch(e){}
+ /* another mirrored layer can still carry the save */
+ return !!window.indexedDB;
+}
+function parseSave(raw){
+ try{
+  if(!raw||typeof raw!=="string")return null;
+  var d=JSON.parse(raw);
+  return (d&&typeof d==="object")?d:null;
+ }catch(e){return null;}
+}
+function applySnapshot(d){
+ if(!d||typeof d!=="object")return false;
+ function num(v,max){v=Math.floor(Number(v));return isFinite(v)&&v>0?Math.min(v,max):0}
+ S.unlocked=num(d.unlocked,6);
+ S.best=num(d.best,100000000);
+ S.cardsPlayed=num(d.cardsPlayed,100000000);
+ S.runs=num(d.runs,100000000);
+ S.xp=num(d.xp,100000000);
+ S.sound=d.sound===true;
+ S.lessons={};S.lessonCounts={};
+ if(d.lessons&&typeof d.lessons==="object"){
+  Object.keys(d.lessons).forEach(function(k){
+   var i=Number(k);if(i>=0&&i<30&&d.lessons[k])S.lessons[i]=true;
+  });
+ }
+ if(d.lessonCounts&&typeof d.lessonCounts==="object"){
+  Object.keys(d.lessonCounts).forEach(function(k){
+   var i=Number(k),n=num(d.lessonCounts[k],1000000);
+   if(i>=0&&i<30&&n>0){S.lessonCounts[i]=n;S.lessons[i]=true;}
+  });
+ }
+ if(typeof d.creatorName==="string")$("creatorName").value=d.creatorName.slice(0,14);
+ if(typeof d.acceptorName==="string")$("acceptorName").value=d.acceptorName.slice(0,14);
+ S.savedRun=(d.run&&typeof d.run==="object")?d.run:null;
+ if(typeof d.t==="number")S.lastSaveT=Math.max(S.lastSaveT,d.t);
+ return true;
+}
+function loadProgress(){
+ var candidates=[];
+ try{candidates.push(parseSave(localStorage.getItem(SAVE_KEY)));}catch(e){}
+ try{
+  if(window.name&&window.name.indexOf(SAVE_PREFIX)===0)
+   candidates.push(parseSave(window.name.slice(SAVE_PREFIX.length)));
+ }catch(e){}
+ try{
+  var m=document.cookie.match(/(?:^|;\s*)tycoonSwipeSave=([^;]*)/);
+  if(m)candidates.push(parseSave(decodeURIComponent(m[1])));
+ }catch(e){}
+ candidates=candidates.filter(Boolean);
+ /* v1 saves have no timestamp: treat them as oldest, still usable */
+ candidates.sort(function(a,b){return (b.t||0)-(a.t||0);});
+ if(candidates.length)applySnapshot(candidates[0]);
+ S.saveReady=true;
+ /* IndexedDB copy arrives async; apply it only if it is newer than
+    everything already loaded and the player has not started yet. */
+ function idbDone(){if(!S.idbReady){S.idbReady=true;saveProgress();}}
+ if(window.indexedDB){
+  try{
+   var req=indexedDB.open("tycoon-swipe",1);
+   req.onupgradeneeded=function(){req.result.createObjectStore("save");};
+   req.onerror=idbDone;
+   req.onsuccess=function(){
+    try{
+     var get=req.result.transaction("save","readonly").objectStore("save").get("progress");
+     get.onerror=idbDone;
+     get.onsuccess=function(){
+      var d=parseSave(get.result);
+      S.idbReady=true;
+      if(d&&(d.t||0)>S.lastSaveT&&!S.userActed){
+       applySnapshot(d);
+       if(S.sound){$("soundBtn").setAttribute("aria-pressed","true");$("soundWaves").setAttribute("opacity","1");}
+       renderWorlds();renderJournal();renderMeters();
+       if(S.savedRun)restoreRun();
+       else if(S.playing){S.playing=false;document.body.classList.remove("in-run");
+        $("startOverlay").classList.add("on");$("rivalChip").hidden=true;saveProgress();}
+       updateSaveStatus();
+      }else saveProgress();
+     };
+    }catch(e){idbDone();}
+   };
+   setTimeout(idbDone,1200);
+  }catch(e){idbDone();}
+ }else S.idbReady=true;
+}
+function restoreRun(){
+ var r=S.savedRun;S.savedRun=null;
+ stopTimer();
+ if(!r||!(r.world>=0&&r.world<=6))return;
+ function n(v,def){v=Number(v);return isFinite(v)?v:def}
+ S.mode=["endless","blitz","story","duel"].indexOf(r.mode)>=0?r.mode:"endless";
+ setModeUI(S.mode);
+ S.world=r.world;S.cash=n(r.cash,WORLDS[r.world].start);
+ S.fans=n(r.fans,60);S.team=n(r.team,55);S.brand=n(r.brand,50);
+ S.day=Math.max(1,n(r.day,1));S.score=Math.max(0,n(r.score,0));
+ S.streak=Math.max(0,n(r.streak,0));S.rival=(typeof r.rival==="string")?r.rival:n(r.rival,0);
+ S.decisions=Math.max(0,n(r.decisions,0));
+ S.recent=Array.isArray(r.recent)?r.recent.slice(-14):[];
+ S.milestone=n(r.milestone,0);S.lastSpecial=n(r.lastSpecial,-1);S.runXP=n(r.runXP,0);
+ S.challenge=(r.challenge&&typeof r.challenge==="object"&&typeof r.challenge.seed==="number")?r.challenge:null;
+ S.timeLeft=Math.max(1,Math.min(60,n(r.timeLeft,60)));
+ S.rng=S.challenge?mulberry32(S.challenge.seed,r.rngState):null;
+ S.playing=true;S.busy=false;S.cardDone=false;S.pending=null;
+ S.runToken++;
+ document.body.classList.add("in-run");
+ $("startOverlay").classList.remove("on");
+ $("endOverlay").classList.remove("on");
+ $("resultOverlay").classList.remove("on");
+ $("rivalChip").hidden=(S.mode!=="duel"&&!S.challenge);
+ if(S.challenge&&S.challenge.role==="acceptor"){$("rivalLabel").textContent="Beat";S.rival=S.challenge.target;}
+ else if(S.challenge)$("rivalLabel").textContent="Card";
+ else $("rivalLabel").textContent="Rival";
+ switchTab("screenPlay");
+ renderWorlds();renderJournal();
+ var p=(r.pending&&typeof r.pending==="object")?r.pending:null;
+ if(p&&p.dead){endRun(p.dead);return;}
+ if(p&&p.unlockedNow){advanceWorld();}
+ else if(r.card&&r.card.text&&r.card.left&&r.card.right){S.card=r.card;showCard();}
+ else drawCard();
+ if(S.mode==="blitz"&&S.playing)startTimer(true);
+ toast("Welcome back — your run was saved.");
+}
+function updateSaveLine(){
+ var el=$("saveLine");if(!el)return;
+ var txt;
+ if(S.cardsPlayed>0||S.unlocked>0||S.xp>0){
+  txt="Welcome back · Tycoon Level "+tycoonLevel(S.xp)+" · "+Object.keys(S.lessons).length+
+   "/30 lessons · Best "+S.best+" · "+WORLDS[S.unlocked].name+" unlocked";
+  $("playBtn").innerHTML="▶&nbsp; CONTINUE";
+ }else{
+  txt="Pick a mode above, then play. Free · No signup · Progress saves on this device";
+ }
+ if(el.textContent!==txt)el.textContent=txt;
+}
+function updateSaveStatus(){
+ var el=$("saveStatus");if(!el)return;
+ el.textContent=storageWorks()
+  ?"Auto-save is ON: reload or come back tomorrow and you continue where you left off, including a run in progress."
+  :"This browser is blocking auto-save, so a reload may reset you. After playing, copy your backup code below and paste it here to restore your progress anytime.";
+}
+/* backup code: progress you can carry to any phone/browser */
+function encodeBackup(){
+ var snap=snapshot();snap.run=null;delete snap.t;
+ var raw=JSON.stringify(snap),sum=0;
+ for(var i=0;i<raw.length;i++)sum=(sum*31+raw.charCodeAt(i))>>>0;
+ return "TSAVE1."+btoa(unescape(encodeURIComponent(raw+"|"+sum.toString(36))))
+  .replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function decodeBackup(code){
+ try{
+  var str=String(code||"").trim();
+  var m=str.match(/TSAVE1\.([A-Za-z0-9_-]+)/);
+  if(!m)return null;
+  var b64=m[1].replace(/-/g,"+").replace(/_/g,"/");
+  while(b64.length%4)b64+="=";
+  var raw=decodeURIComponent(escape(atob(b64)));
+  var cut=raw.lastIndexOf("|");if(cut<0)return null;
+  var body=raw.slice(0,cut),sum=0;
+  for(var i=0;i<body.length;i++)sum=(sum*31+body.charCodeAt(i))>>>0;
+  if(sum.toString(36)!==raw.slice(cut+1))return null;
+  return parseSave(body);
+ }catch(e){return null;}
+}
+window.addEventListener("pagehide",saveProgress);
+document.addEventListener("visibilitychange",function(){
+ if(document.visibilityState==="hidden")saveProgress();
+});
+
+function rankFor(){
+ var names=["Chai Intern","Stall Owner","Shopkeeper","Brand Builder","Startup Founder","Studio Boss","Agency Tycoon","Unicorn CEO"];
+ var r=names[Math.min(S.world+ (S.score>900?1:0),7)];
+ if(S.score>=2500)r="Global Tycoon"; else if(S.score>=1500)r="Empire Builder";
+ return r;
+}
+
+/* ================= SOUND ================= */
+var AC=null;
+function beep(freq,dur,type){
+ if(!S.sound)return;
+ try{
+  if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
+  if(AC.state==="suspended")AC.resume();
+  var o=AC.createOscillator(),g=AC.createGain();
+  o.type=type||"sine";o.frequency.value=freq;
+  g.gain.setValueAtTime(.12,AC.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+(dur||.15));
+  o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+(dur||.15));
+ }catch(e){}
+}
+$("soundBtn").addEventListener("click",function(){
+ S.sound=!S.sound;
+ this.setAttribute("aria-pressed",S.sound?"true":"false");
+ $("soundWaves").setAttribute("opacity",S.sound?"1":".25");
+ if(S.sound)beep(660,.12);
+ saveProgress();
+ toast(S.sound?"Sound on":"Sound off");
+});
+
+/* ================= UI RENDER ================= */
+function renderMeters(delta){
+ $("vCash").textContent=fmtCash(S.cash);
+ $("vFans").textContent=Math.round(S.fans);
+ $("vTeam").textContent=Math.round(S.team);
+ $("vBrand").textContent=Math.round(S.brand);
+ $("bFans").style.width=Math.max(0,Math.min(100,S.fans))+"%";
+ $("bTeam").style.width=Math.max(0,Math.min(100,S.team))+"%";
+ $("bBrand").style.width=Math.max(0,Math.min(100,S.brand))+"%";
+ $("mFans").classList.toggle("warn",S.fans<=22);
+ $("mTeam").classList.toggle("warn",S.team<=22);
+ $("mBrand").classList.toggle("warn",S.brand<=22);
+ var w=WORLDS[S.world];
+ $("mCash").classList.toggle("warn",S.cash<=w.start*.35);
+ if(delta!==undefined&&delta!==0){
+   var d=$("dCash");
+   d.textContent=(delta>0?"+":"−")+fmtCash(Math.abs(delta)).slice(0);
+   d.className="delta "+(delta>0?"up":"down");
+ } else if(delta===0){$("dCash").textContent="";}
+ $("uiScore").textContent=S.score;
+ $("uiDay").textContent=S.day;
+ $("uiStreak").textContent=S.streak;
+ $("uiRival").textContent=S.rival;
+ $("bestScore").textContent=S.best;
+ var lc=Object.keys(S.lessons).length;
+ $("lessonCount").textContent=lc+"/30";
+ $("statCards").textContent=S.cardsPlayed;
+ $("statRuns").textContent=S.runs;
+ var pct=0;
+ if(S.mode==="story")pct=Math.min(100,(S.day-1)/30*100);
+ else if(S.mode==="duel")pct=Math.min(100,S.decisions/((S.challenge&&S.challenge.cards)||15)*100);
+ else if(isFinite(w.target))pct=Math.max(0,Math.min(100,(S.cash-w.start)/(w.target-w.start)*100));
+ else pct=Math.min(100,(S.cash%500)/5);
+ $("progressBar").style.width=pct+"%";
+ var cashPct=isFinite(w.target)?Math.max(0,Math.min(100,S.cash/w.target*100)):Math.min(100,S.cash/5);
+ $("bCash").style.width=cashPct+"%";
+ saveProgress();
+}
+function renderWorlds(){
+ var ul=$("worldList");ul.innerHTML="";
+ WORLDS.forEach(function(w,i){
+  var li=document.createElement("li");
+  var b=document.createElement("button");
+  b.type="button";
+  b.className="world-item"+(i===S.world&&S.playing?" current":"")+(i>S.unlocked?" locked":"");
+  var state=i>S.unlocked?"Locked":(i===S.world&&S.playing?"Playing":"Play");
+  b.innerHTML='<span class="w-dot" style="background:'+w.color+'">'+(i+1)+'</span>'+
+    '<span><span class="w-name">'+w.name+'</span><br><span class="w-sub">'+w.place+' · start '+w.cur+new Intl.NumberFormat(w.locale).format(w.start*w.unit)+(isFinite(w.target)?' · goal '+w.cur+new Intl.NumberFormat(w.locale).format(w.target*w.unit):' · no goal, endless')+'</span></span>'+
+    '<span class="w-state">'+state+'</span>';
+  b.setAttribute("aria-label",w.name+", "+w.place+(i>S.unlocked?", locked":", play"));
+  b.addEventListener("click",function(){
+    if(i>S.unlocked){toast("Unlock "+WORLDS[i-1].name+" first — grow your cash to "+fmtCash(WORLDS[i-1].target)+" there.");return;}
+    S.challenge=null;startRun(i);
+  });
+  li.appendChild(b);ul.appendChild(li);
+ });
+}
+function lessonTier(n){return n>=4?"Diamond":n===3?"Gold":n===2?"Silver":n===1?"Bronze":"Locked"}
+function renderJournal(){
+ var g=$("journalGrid");g.innerHTML="";
+ LESSONS.forEach(function(l,i){
+  var d=document.createElement("div"), n=S.lessonCounts[i]||0;
+  if(n>0){
+    d.className="j-item";
+    d.innerHTML='<span class="j-lv">'+lessonTier(n)+" · Lv "+n+"</span>"+(i+1)+". "+l[0]+"<small>"+l[1]+"</small>"+
+      (n>=2?'<span class="j-pro"><b>Pro Play unlocked</b>'+PRO_PLAYS[i]+"</span>"
+           :'<small>Play this lesson once more to reach Silver and unlock its Pro Play.</small>');
+  } else {d.className="j-item locked";d.innerHTML=(i+1)+". ???<small>Locked — play cards to reveal</small>";}
+  g.appendChild(d);
+ });
+ var lv=tycoonLevel(S.xp), cur=xpForLevel(lv), next=xpForLevel(lv+1);
+ $("tycoonLevel").textContent="Tycoon Level "+lv;
+ $("xpText").textContent=S.xp+" XP";
+ $("xpBar").style.width=Math.min(100,(S.xp-cur)/(next-cur)*100)+"%";
+ var core=Object.keys(S.lessons).length;
+ var silver=0,gold=0,diamond=0;
+ Object.keys(S.lessonCounts).forEach(function(k){var n=S.lessonCounts[k];if(n>=2)silver++;if(n>=3)gold++;if(n>=4)diamond++;});
+ var goal;
+ if(core<30)goal="collect core lessons ("+core+"/30).";
+ else if(silver<30)goal="all 30 core lessons collected. Now reach Silver on every lesson ("+silver+"/30) to unlock every Pro Play.";
+ else if(gold<30)goal="every Pro Play unlocked. Now chase Gold on all 30 lessons ("+gold+"/30).";
+ else if(diamond<30)goal="chase Diamond on all 30 lessons ("+diamond+"/30), then keep raising lesson levels.";
+ else goal="every lesson is Diamond. Keep playing to raise Tycoon Level "+lv+" — levels never cap.";
+ $("nextGoal").innerHTML="<b>Next goal:</b> "+goal+" <b>"+(next-S.xp)+" XP</b> to Level "+(lv+1)+".";
+}
+var toastT=null;
+function toast(msg){
+ var t=$("toast");t.textContent=msg;t.classList.add("on");
+ clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove("on")},2600);
+}
+
+/* ================= CARD ENGINE ================= */
+function fillText(t){
+ var w=WORLDS[S.world];
+ return t.replace("{p}",pick(w.products)).replace("{c}",pick(w.customers))
+         .replace("{r}",pick(RIVALS)).replace("{city}",pick(CITIES));
+}
+function scaleFx(fx){
+ return fx.map(function(v,i){
+   if(v===0)return 0;
+   var m=rnd(.75,1.3);
+   return Math.round(v*m);
+ });
+}
+function drawCard(){
+ S.cardDone=false;S.pending=null;
+ var roll=rand(), raw, kind="normal";
+ if(S.decisions>=4&&roll<.07){raw=pick(GOLDEN.filter(function(g){return GOLDEN.indexOf(g)!==S.lastSpecial}));kind="golden";S.lastSpecial=GOLDEN.indexOf(raw);}
+ else if(S.decisions>=4&&roll<.13){raw=pick(SWANS.filter(function(g){return SWANS.indexOf(g)+10!==S.lastSpecial}));kind="swan";S.lastSpecial=SWANS.indexOf(raw)+10;}
+ else{
+   var pool=CARDS.filter(function(c){return c[0]===-1||c[0]===S.world});
+   var fresh=pool.filter(function(c){return S.recent.indexOf(CARDS.indexOf(c))===-1});
+   if(fresh.length<4){S.recent=[];fresh=pool;}
+   raw=pick(fresh);
+   S.recent.push(CARDS.indexOf(raw));
+   if(S.recent.length>14)S.recent.shift();
+ }
+ var base=(kind==="normal")?raw:[-1,raw[0],raw[1],raw[2],raw[3],raw[4],raw[5],raw[6],raw[7],raw[8],raw[9]];
+ /* golden/swan rows have no world field; normalise above */
+ var lessonIdx=(kind==="normal")?base[10]:raw[9];
+ S.card={
+   kind:kind, role:base[1], cat:base[2], text:fillText(base[3]),
+   left:{label:base[4],result:base[5],fx:scaleFx(base[6])},
+   right:{label:base[7],result:base[8],fx:scaleFx(base[9])},
+   lesson:lessonIdx, name:pick(NAMES)
+ };
+ showCard();
+}
+var AV_COLORS=["#0c7a4d","#b8641b","#1d7fb8","#6c4fd8","#c93a6e","#0e7d86","#8a6d1a","#c93a22"];
+function showCard(){
+ var c=S.card, card=$("card");
+ card.className="swipe-card"+(c.kind==="golden"?" golden":c.kind==="swan"?" swan":"");
+ card.style.transform="";card.style.opacity="1";
+ void card.offsetWidth;card.classList.add("pop");
+ $("avatar").textContent=c.name.charAt(0);
+ $("avatar").style.background=c.kind==="golden"?"#e8a812":c.kind==="swan"?"#c93a22":pick(AV_COLORS);
+ $("whoName").textContent=c.kind==="normal"?c.name:c.role;
+ $("whoRole").textContent=c.kind==="golden"?"Golden card — big upside":c.kind==="swan"?"Black swan — damage control":c.role;
+ $("catChip").textContent=c.cat;
+ $("cardText").textContent=c.text;
+ $("hintLeft").textContent=c.left.label;
+ $("hintRight").textContent=c.right.label;
+ $("stampLeft").textContent=c.left.label;
+ $("stampRight").textContent=c.right.label;
+ $("stampLeft").style.opacity=0;$("stampRight").style.opacity=0;
+ $("btnLeftText").textContent=c.left.label;
+ $("btnRightText").textContent=c.right.label;
+ $("btnLeft").disabled=false;$("btnRight").disabled=false;
+ var w=WORLDS[S.world];
+ $("stage").style.setProperty("--stage-a",w.a);
+ $("stage").style.setProperty("--stage-b",w.b);
+ $("worldTag").textContent="World "+(S.world+1)+" · "+w.name+", "+w.place+(isFinite(w.target)?" · goal "+fmtCash(w.target):" · endless empire");
+ renderMeters();
+}
+
+/* ================= GAME FLOW ================= */
+function startRun(worldIdx){
+ S.userActed=true;S.cardDone=false;S.pending=null;
+ S.runToken++;
+ switchTab("screenPlay");
+ stopTimer();
+ S.world=(typeof worldIdx==="number")?worldIdx:0;
+ var w=WORLDS[S.world];
+ S.cash=w.start;S.fans=60;S.team=55;S.brand=50;
+ S.day=1;S.score=0;S.streak=0;S.rival=0;S.decisions=0;S.recent=[];S.milestone=0;S.lastSpecial=-1;
+ S.playing=true;S.busy=false;S.runs++;S.runXP=0;$("dCash").textContent="";
+ document.body.classList.add("in-run");
+ S.rng=S.challenge?mulberry32(S.challenge.seed):null;
+ $("startOverlay").classList.remove("on");
+ $("endOverlay").classList.remove("on");
+ $("resultOverlay").classList.remove("on");
+ $("rivalChip").hidden=(S.mode!=="duel"&&!S.challenge);
+ if(S.challenge&&S.challenge.role==="acceptor"){$("rivalLabel").textContent="Beat";S.rival=S.challenge.target;}
+ else if(S.challenge){$("rivalLabel").textContent="Card";S.rival="0/"+(S.challenge.cards||15);}
+ else{$("rivalLabel").textContent="Rival";}
+ renderWorlds();renderJournal();
+ drawCard();
+ if(S.mode==="blitz")startTimer();
+ beep(520,.1);setTimeout(function(){beep(780,.12)},90);
+}
+function startTimer(keep){
+ if(!keep)S.timeLeft=60;
+ var tag=$("timerTag");tag.classList.add("on");tag.textContent="60s";
+ S.timer=setInterval(function(){
+   S.timeLeft--;
+   tag.textContent=S.timeLeft+"s";
+   saveProgress();
+   if(S.timeLeft<=5&&S.timeLeft>0)beep(880,.07);
+   if(S.timeLeft<=0){stopTimer();endRun("time");}
+ },1000);
+}
+function stopTimer(){
+ if(S.timer)clearInterval(S.timer);
+ S.timer=null;$("timerTag").classList.remove("on");
+}
+function choose(side){
+ if(!S.playing||S.busy||!S.card)return;
+ S.userActed=true;
+ S.busy=true;
+ $("btnLeft").disabled=true;$("btnRight").disabled=true;
+ var card=$("card");
+ card.classList.add("fly");
+ card.style.transform="translateX("+(side==="left"?-130:130)+"%) rotate("+(side==="left"?-14:14)+"deg)";
+ card.style.opacity="0";
+ beep(side==="right"?700:440,.1);
+ var tok=S.runToken;
+ setTimeout(function(){if(tok===S.runToken&&S.playing)applyChoice(side)},340);
+}
+function applyChoice(side){
+ S.cardDone=true;
+ var c=S.card, ch=c[side], fx=ch.fx;
+ S.cash+=fx[0];
+ S.fans=Math.min(100,S.fans+fx[1]);
+ S.team=Math.min(100,S.team+fx[2]);
+ S.brand=Math.min(100,S.brand+fx[3]);
+ S.decisions++;S.cardsPlayed++;S.day++;
+ var gained=Math.max(5,Math.round(20+fx[0]*2+fx[1]+fx[2]+fx[3]+(c.kind==="golden"?60:0)));
+ var balanced=(S.fans>25&&S.team>25&&S.brand>25&&S.cash>WORLDS[S.world].start*.4);
+ S.streak=balanced?S.streak+1:0;
+ S.score+=gained+S.streak*2;
+ if(S.mode==="duel"&&!S.challenge)S.rival+=Math.round(rnd(14,52));
+ if(S.challenge&&S.challenge.role==="creator")S.rival=S.decisions+"/"+(S.challenge.cards||15);
+ var isNewLesson=!S.lessons[c.lesson];
+ S.lessons[c.lesson]=true;
+ S.lessonCounts[c.lesson]=(S.lessonCounts[c.lesson]||0)+1;
+ var lvBefore=tycoonLevel(S.xp);
+ var xpGain=10+(isNewLesson?20:0)+(c.kind==="golden"?15:0)+(S.streak>=5?5:0);
+ S.xp+=xpGain;S.runXP+=xpGain;
+ var lvAfter=tycoonLevel(S.xp);
+ renderMeters(fx[0]);renderJournal();
+ var card=$("card");card.style.opacity="1";
+ /* game-over checks */
+ var dead=null;
+ if(S.cash<=0)dead="bankrupt";
+ else if(S.fans<=0)dead="fans";
+ else if(S.team<=0)dead="team";
+ else if(S.brand<=0)dead="brand";
+ var w=WORLDS[S.world];
+ var unlockedNow=false;
+ if(!dead&&S.mode==="story"&&isFinite(w.target)&&S.cash>=w.target)dead="storywin";
+ else if(!dead&&S.mode!=="duel"&&S.mode!=="story"&&isFinite(w.target)&&S.cash>=w.target&&S.world<6){
+   unlockedNow=true;
+ }
+ if(S.mode==="blitz"){
+   S.pending={dead:dead,unlockedNow:unlockedNow};saveProgress();
+   toast(ch.result+"  (+"+xpGain+" XP)");
+   if(c.kind==="golden")confetti();
+   var tok=S.runToken;
+   setTimeout(function(){
+     if(tok!==S.runToken||!S.playing)return;
+     S.busy=false;
+     if(dead){endRun(dead);return;}
+     if(unlockedNow){advanceWorld();return;}
+     drawCard();
+   },850);
+   return;
+ }
+ /* result sheet */
+ $("resultKicker").textContent=c.kind==="golden"?"Golden card":c.kind==="swan"?"Black swan":"Day "+(S.day-1)+" result";
+ $("resultTitle").textContent=ch.result;
+ var labels=["Cash","Fans","Team","Brand"], html="";
+ fx.forEach(function(v,i){
+   if(v===0)return;
+   var val=i===0?((v>0?"+":"−")+fmtCash(Math.abs(v))):((v>0?"+":"")+v);
+   html+='<span class="fx-chip '+(v>0?"up":"down")+'">'+labels[i]+" "+val+"</span>";
+ });
+ html+='<span class="fx-chip up">Score +'+(gained+S.streak*2)+"</span>";
+ if(S.challenge&&S.challenge.role==="acceptor")html+='<span class="fx-chip">Beat '+S.challenge.name+" "+S.challenge.target+" · You "+S.score+"</span>";
+ else if(S.challenge)html+='<span class="fx-chip">Card '+S.decisions+"/"+(S.challenge.cards||15)+" · Score "+S.score+"</span>";
+ else if(S.mode==="duel")html+='<span class="fx-chip">Rival '+S.rival+" · You "+S.score+"</span>";
+ $("resultFx").innerHTML=html;
+ var L=LESSONS[c.lesson];
+ $("lessonName").textContent=L[0]+(isNewLesson?"  ·  new!":"");
+ $("lessonText").textContent=L[1]+" "+L[2];
+ var lc=S.lessonCounts[c.lesson];
+ $("lessonMeta").textContent="+"+xpGain+" Mastery XP · "+L[0]+" is now "+lessonTier(lc)+" Lv "+lc+
+   (lc===2?" · Pro Play unlocked in Journal!":lc===1?" · one more to unlock its Pro Play":"")+
+   (lvAfter>lvBefore?" · TYCOON LEVEL "+lvAfter+"!":"");
+ $("nextBtn").textContent=dead?"See final score":unlockedNow?"Unlock next world →":"Next card →";
+ $("resultOverlay").classList.add("on");
+ if(c.kind==="golden"){confetti();beep(990,.18,"triangle");}
+ S.pending={dead:dead,unlockedNow:unlockedNow};
+ saveProgress();
+}
+$("nextBtn").addEventListener("click",function(){
+ $("resultOverlay").classList.remove("on");
+ S.busy=false;
+ var p=S.pending||{};S.pending=null;
+ if(p.dead){endRun(p.dead);return;}
+ if(p.unlockedNow){advanceWorld();return;}
+ if(S.mode==="story"&&S.day>30){endRun(S.cash>=WORLDS[S.world].target?"storywin":"storyend");return;}
+ if(S.mode==="duel"&&S.decisions>=((S.challenge&&S.challenge.cards)||15)){
+   if(S.challenge&&S.challenge.role==="creator")endRun("challengeSet");
+   else if(S.challenge)endRun(S.score>S.challenge.target?"friendwin":S.score===S.challenge.target?"frienddraw":"friendlose");
+   else endRun(S.score>S.rival?"duelwin":S.score===S.rival?"dueldraw":"duellose");
+   return;
+ }
+ drawCard();
+});
+function advanceWorld(){
+ S.world++;S.unlocked=Math.max(S.unlocked,S.world);
+ var w=WORLDS[S.world];
+ S.cash=w.start+Math.round(w.start*.25);
+ S.fans=Math.min(100,S.fans+8);S.team=Math.min(100,S.team+8);S.brand=Math.min(100,S.brand+8);
+ S.score+=300;
+ confetti();beep(660,.14,"triangle");setTimeout(function(){beep(990,.2,"triangle")},130);
+ toast("World unlocked: "+w.name+", "+w.place+"! +300 score");
+ renderWorlds();drawCard();
+}
+var ENDINGS={
+ bankrupt:["Bankrupt.","Cash hit zero. Every empire in history died the same way — spending faster than it earned."],
+ fans:["Nobody came.","Your fans hit zero. A business without customers is just an expensive hobby."],
+ team:["The team quit.","Team energy hit zero. You cannot build an empire alone and exhausted."],
+ brand:["Brand destroyed.","Trust hit zero. Reputation takes years to build and one card to lose."],
+ time:["Time's up!","60 seconds of founder life. How did your empire do?"],
+ storywin:["CEO of the month!","You hit the cash target in 30 days. Investors are calling."],
+ storyend:["30 days done.","The month ended before the target. The lessons, though, are yours to keep."],
+ duelwin:["You beat the Rival Tycoon!","Sharper decisions, bigger empire. Now dare a friend."],
+ duellose:["The Rival Tycoon wins.","This time. One more run — rivals hate rematches."],
+ dueldraw:["Dead heat!","Exactly tied. The empire demands a rematch."],
+ challengeSet:["Your score is set!","Share the challenge code below. Your friend gets these exact cards and must beat your score."],
+ friendwin:["You win the versus!","Same cards, sharper decisions. Play a rematch set, then share a fresh code to defend your crown."],
+ friendlose:["Your friend wins this one.","Same cards, they scored higher. Play a rematch set and share a fresh code to take it back."],
+ frienddraw:["Dead heat with your friend!","Identical scores on identical cards. A fresh rematch set decides everything."]
+};
+function endRun(reason){
+ S.runToken++;
+ stopTimer();
+ S.playing=false;S.busy=false;
+ document.body.classList.remove("in-run");
+ if(S.challenge&&S.challenge.role==="acceptor"&&["bankrupt","fans","team","brand"].indexOf(reason)>=0)
+   reason=S.score>S.challenge.target?"friendwin":S.score===S.challenge.target?"frienddraw":"friendlose";
+ if(S.challenge&&S.challenge.role==="creator"&&["bankrupt","fans","team","brand"].indexOf(reason)>=0)
+   reason="challengeSet";
+ if(S.score>S.best)S.best=S.score;
+ var e=ENDINGS[reason]||ENDINGS.bankrupt;
+ /* story/duel/blitz endings also check world unlock */
+ var w=WORLDS[S.world];
+ if(isFinite(w.target)&&S.cash>=w.target&&S.world<6&&S.unlocked<S.world+1){
+   S.unlocked=S.world+1;
+   e=[e[0],e[1]+" You also unlocked "+WORLDS[S.world+1].name+" — tap it in the journey panel."];
+ }
+ $("endKicker").textContent=S.mode.charAt(0).toUpperCase()+S.mode.slice(1)+" mode · "+w.name+", "+w.place;
+ $("endTitle").textContent=e[0];
+ $("endText").textContent=e[1];
+ $("endScore").textContent=S.score;
+ $("endRank").textContent="Rank: "+rankFor();
+ $("endMeta").textContent="Day "+(S.day-1)+" · Cash "+fmtCash(Math.max(0,S.cash))+" · Lessons "+Object.keys(S.lessons).length+"/30 core · +"+S.runXP+" XP (Level "+tycoonLevel(S.xp)+")"+
+   (S.challenge&&S.challenge.role==="acceptor"?" · "+S.challenge.name+" "+S.challenge.target+" vs You "+S.score:(S.mode==="duel"&&!S.challenge?" · Rival "+S.rival:""));
+ /* challenge code box: only the player who set the score on these cards issues a code */
+ S.pendingCode="";
+ if(S.challenge&&S.challenge.role==="creator"){
+   S.pendingCode=encodeChallenge(S.challenge.seed,S.score,S.world,S.challenge.name,S.decisions||15);
+   $("challengeBox").hidden=false;
+   $("challengeBoxLabel").textContent="Your challenge code — share it with your friend";
+   $("challengeCode").value=S.pendingCode;
+   $("challengeBoxHint").textContent="Share it below, or copy the code. Your friend opens Tycoon Swipe, taps Versus, pastes the code, and plays the exact same "+(S.decisions||15)+" cards to beat "+S.score+".";
+   $("challengeBtn").textContent="Share challenge";
+   $("againBtn").innerHTML="↻&nbsp; Replay same cards";
+ }else if(S.challenge){
+   $("challengeBox").hidden=true;
+   $("challengeBtn").textContent="Play rematch & set score";
+   $("againBtn").innerHTML="↻&nbsp; Replay same cards";
+ }else{
+   $("challengeBox").hidden=true;
+   $("challengeBtn").textContent="Challenge a friend";
+   $("againBtn").innerHTML="↻&nbsp; Play again";
+ }
+ renderMoneySlot();
+ $("endOverlay").classList.add("on");
+ $("btnLeft").disabled=true;$("btnRight").disabled=true;
+ renderMeters();renderWorlds();
+ if(reason==="storywin"||reason==="duelwin"||reason==="friendwin"||reason==="challengeSet")confetti();
+ beep(392,.16);setTimeout(function(){beep(523,.2)},140);
+}
+
+/* ================= CONFETTI ================= */
+function confetti(){
+ if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ var cv=$("confetti"),stage=$("stage");
+ cv.width=stage.clientWidth;cv.height=stage.clientHeight;
+ var ctx=cv.getContext("2d"),parts=[],cols=["#f2b62c","#22b573","#ff7a4d","#4db2e8","#ffffff"];
+ for(var i=0;i<90;i++)parts.push({x:cv.width/2+(Math.random()*120-60),y:cv.height*.35,vx:Math.random()*10-5,vy:Math.random()*6-8,s:4+Math.random()*5,c:cols[Math.floor(Math.random()*cols.length)],r:Math.random()*6.3});
+ var t0=performance.now();
+ (function frame(t){
+   var el=(t-t0)/1000;ctx.clearRect(0,0,cv.width,cv.height);
+   parts.forEach(function(p){
+     p.x+=p.vx;p.y+=p.vy;p.vy+=.28;p.r+=.1;
+     ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.c;
+     ctx.globalAlpha=Math.max(0,1-el/1.6);ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);ctx.restore();
+   });
+   if(el<1.6)requestAnimationFrame(frame);else ctx.clearRect(0,0,cv.width,cv.height);
+ })(t0);
+}
+
+/* ================= SHARE CARD ================= */
+function shareText(){
+ var base="I scored "+S.score+" in Tycoon Swipe ("+rankFor()+", "+WORLDS[S.world].name+").";
+ if(S.pendingCode)return base+" Beat me on the exact same cards!\nOpen Tycoon Swipe, tap Versus, and paste this challenge code:\n"+S.pendingCode;
+ return base+" Can you build a bigger empire? One swipe at a time.";
+}
+function fallbackCopy(txt){
+ try{
+   var ta=document.createElement("textarea");
+   ta.value=txt;ta.setAttribute("readonly","");
+   ta.style.position="fixed";ta.style.top="0";ta.style.opacity="0";
+   document.body.appendChild(ta);ta.focus();ta.select();
+   ta.setSelectionRange(0,txt.length);
+   var ok=document.execCommand("copy");
+   ta.remove();
+   return ok;
+ }catch(e){return false;}
+}
+function copyText(txt,okMsg){
+ function done(ok){
+   if(ok){toast(okMsg);return;}
+   var inp=$("challengeCode");
+   if(S.pendingCode&&inp){inp.focus();inp.select();}
+   toast("Copy blocked here — the code is selected, long-press to copy it.");
+ }
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+   navigator.clipboard.writeText(txt).then(function(){done(true)},function(){done(fallbackCopy(txt))});
+ }else done(fallbackCopy(txt));
+}
+function shareChallenge(){
+ var txt=shareText();
+ if(navigator.share){
+   navigator.share({title:"Tycoon Swipe challenge",text:txt}).then(function(){toast("Challenge shared — good luck to your friend!")},
+     function(err){if(!err||err.name!=="AbortError")copyText(txt,"Challenge message copied — paste it to your friend!");});
+ }else copyText(txt,"Challenge message copied — paste it to your friend!");
+}
+$("copyCodeBtn").addEventListener("click",function(){
+ if(S.pendingCode)copyText(S.pendingCode,"Challenge code copied!");
+});
+$("shareChallengeBtn").addEventListener("click",function(){
+ if(S.pendingCode)shareChallenge();
+});
+$("challengeCode").addEventListener("click",function(){this.select();});
+$("challengeBtn").addEventListener("click",function(){
+ if(S.pendingCode){shareChallenge();return;}
+ if(S.challenge&&S.challenge.role==="acceptor"){
+   var name=$("acceptorName").value.trim()||"Friend";
+   S.challenge={role:"creator",seed:Math.floor(Math.random()*2176782336),name:name,target:0,cards:15};
+   setModeUI("duel");
+   toast("Rematch: play 15 fresh cards and set the score to beat!");
+   startRun(S.world);
+   return;
+ }
+ $("endOverlay").classList.remove("on");
+ switchTab("screenVersus");
+});
+$("shareBtn").addEventListener("click",function(){
+ var cv=document.createElement("canvas");cv.width=1080;cv.height=1350;
+ var x=cv.getContext("2d"),w=WORLDS[S.world];
+ var grad=x.createLinearGradient(0,0,1080,1350);
+ grad.addColorStop(0,w.a);grad.addColorStop(1,w.b);
+ x.fillStyle=grad;x.fillRect(0,0,1080,1350);
+ x.fillStyle="rgba(255,255,255,.14)";
+ for(var i=0;i<14;i++)for(var j=0;j<18;j++){x.beginPath();x.arc(40+i*76,40+j*76,4,0,6.3);x.fill();}
+ x.fillStyle="#f2b62c";x.font="700 44px 'IBM Plex Mono',monospace";
+ x.fillText("TYCOON SWIPE",80,150);
+ x.fillStyle="#ffffff";x.font="900 96px Archivo,sans-serif";
+ x.fillText("I built an",80,290);x.fillText("empire.",80,400);
+ x.font="700 52px Archivo,sans-serif";x.fillStyle="#ffe9b0";
+ x.fillText(rankFor()+" · "+w.name,80,500);
+ x.fillStyle="#ffffff";x.font="700 300px 'IBM Plex Mono',monospace";
+ x.fillText(String(S.score),70,830);
+ x.font="700 46px 'IBM Plex Mono',monospace";x.fillStyle="#ffe9b0";
+ x.fillText("SCORE · DAY "+(S.day-1)+" · CASH "+fmtCash(Math.max(0,S.cash)),80,930);
+ x.fillStyle="#ffffff";x.font="800 58px Archivo,sans-serif";
+ x.fillText("Can you beat me?",80,1080);
+ x.font="600 42px Archivo,sans-serif";x.fillStyle="rgba(255,255,255,.85)";
+ x.fillText("From a Mumbai chai stall to a unicorn.",80,1150);
+ x.fillText("One swipe at a time.",80,1215);
+ var a=document.createElement("a");
+ a.download="tycoon-swipe-score-"+S.score+".png";
+ a.href=cv.toDataURL("image/png");
+ document.body.appendChild(a);a.click();a.remove();
+ toast("Score card downloaded — post it anywhere!");
+});
+
+/* ================= INPUT ================= */
+$("btnLeft").addEventListener("click",function(){choose("left")});
+$("btnRight").addEventListener("click",function(){choose("right")});
+$("playBtn").addEventListener("click",function(){S.challenge=null;startRun(S.unlocked)});
+$("againBtn").addEventListener("click",function(){startRun(S.world)});
+$("helpBtn").addEventListener("click",function(){switchTab("screenHelp")});
+document.querySelectorAll(".mode-btn").forEach(function(b){
+ b.addEventListener("click",function(){
+   document.querySelectorAll(".mode-btn").forEach(function(o){o.setAttribute("aria-pressed","false")});
+   b.setAttribute("aria-pressed","true");
+   S.mode=b.getAttribute("data-mode");
+   S.challenge=null;document.body.classList.remove("in-run");
+   $("startTitle").textContent=MODE_INFO[S.mode].title;
+   $("startText").textContent=MODE_INFO[S.mode].text;
+   stopTimer();S.playing=false;S.pending=null;saveProgress();
+   $("endOverlay").classList.remove("on");
+   $("resultOverlay").classList.remove("on");
+   $("startOverlay").classList.add("on");
+   $("rivalChip").hidden=(S.mode!=="duel"&&!S.challenge);
+ });
+});
+document.addEventListener("keydown",function(e){
+ var t=e.target;
+ if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"))return;
+ if(!$("screenPlay").classList.contains("active"))return;
+ if($("resultOverlay").classList.contains("on")){
+   if(e.key==="Enter"||e.key===" "){e.preventDefault();$("nextBtn").click();}
+   return;
+ }
+ if(!S.playing||S.busy)return;
+ if(e.key==="ArrowLeft")choose("left");
+ if(e.key==="ArrowRight")choose("right");
+});
+/* drag / swipe */
+(function(){
+ var card=$("card"),drag=null;
+ card.addEventListener("pointerdown",function(e){
+   if(!S.playing||S.busy)return;
+   drag={x:e.clientX,y:e.clientY,dx:0};
+   card.classList.remove("snap","fly");
+   card.setPointerCapture(e.pointerId);
+ });
+ card.addEventListener("pointermove",function(e){
+   if(!drag)return;
+   drag.dx=e.clientX-drag.x;
+   var dy=(e.clientY-drag.y)*.25;
+   card.style.transform="translate("+drag.dx+"px,"+dy+"px) rotate("+(drag.dx/14)+"deg)";
+   $("stampRight").style.opacity=drag.dx>24?Math.min(1,drag.dx/90):0;
+   $("stampLeft").style.opacity=drag.dx<-24?Math.min(1,-drag.dx/90):0;
+ });
+ function end(){
+   if(!drag)return;
+   var dx=drag.dx;drag=null;
+   if(dx>64){choose("right");return;}
+   if(dx<-64){choose("left");return;}
+   card.classList.add("snap");card.style.transform="";
+   $("stampLeft").style.opacity=0;$("stampRight").style.opacity=0;
+ }
+ card.addEventListener("pointerup",end);
+ card.addEventListener("pointercancel",end);
+})();
+
+/* ================= TABS ================= */
+function switchTab(id){
+ document.querySelectorAll(".screen").forEach(function(sc){sc.classList.toggle("active",sc.id===id)});
+ document.querySelectorAll(".tab-btn").forEach(function(b){
+   b.setAttribute("aria-pressed",b.getAttribute("data-screen")===id?"true":"false");
+ });
+}
+document.querySelectorAll(".tab-btn").forEach(function(b){
+ b.addEventListener("click",function(){switchTab(b.getAttribute("data-screen"))});
+});
+
+
+/* ================= FRIEND CHALLENGE CODE =================
+   The code carries seed + score + world + name + card count, so the friend
+   plays the exact same cards. Old codes (without card count) still work,
+   and a code appended to the game address as ?duel=CODE or #duel=CODE
+   is picked up automatically when the page opens with it. */
+function encodeChallenge(seed,score,world,name,cards){
+ var n=Math.max(1,Math.min(15,cards||15));
+ var payload=[seed.toString(36),score,world,encodeURIComponent((name||"Friend").slice(0,14)),n].join("|");
+ var sum=0;for(var i=0;i<payload.length;i++)sum=(sum*31+payload.charCodeAt(i))>>>0;
+ var raw=payload+"|"+sum.toString(36);
+ return btoa(unescape(encodeURIComponent(raw))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function decodeChallenge(code){
+ try{
+   if(!code)return null;
+   var b64=String(code).trim().replace(/-/g,"+").replace(/_/g,"/");
+   while(b64.length%4)b64+="=";
+   var raw=decodeURIComponent(escape(atob(b64)));
+   var parts=raw.split("|");
+   if(parts.length!==5&&parts.length!==6)return null;
+   var payload=parts.slice(0,-1).join("|"),sum=0;
+   for(var i=0;i<payload.length;i++)sum=(sum*31+payload.charCodeAt(i))>>>0;
+   if(sum.toString(36)!==parts[parts.length-1])return null;
+   var seed=parseInt(parts[0],36),score=parseInt(parts[1],10),world=parseInt(parts[2],10);
+   var cards=parts.length===6?parseInt(parts[4],10):15;
+   if(!isFinite(seed)||seed<0||!isFinite(score)||score<0||!(world>=0&&world<=6))return null;
+   if(!isFinite(cards))cards=15;
+   cards=Math.max(1,Math.min(15,cards));
+   return {seed:seed,target:score,world:world,cards:cards,name:(decodeURIComponent(parts[3])||"Friend").slice(0,14)};
+ }catch(e){return null;}
+}
+function parseChallengeInput(txt){
+ if(!txt)return null;
+ var str=String(txt);
+ /* 1) a duel=CODE fragment anywhere in a pasted link/message */
+ var m=str.match(/duel=([A-Za-z0-9_-]+)/);
+ if(m){var c1=decodeChallenge(m[1]);if(c1)return c1;}
+ /* 2) the longest code-like token in a pasted share message */
+ var tokens=str.match(/[A-Za-z0-9_-]{16,}/g)||[];
+ tokens.sort(function(a,b){return b.length-a.length});
+ for(var i=0;i<tokens.length;i++){
+   var c2=decodeChallenge(tokens[i]);
+   if(c2)return c2;
+ }
+ /* 3) a bare code that got line-wrapped / spaced while copying */
+ var squashed=str.replace(/[^A-Za-z0-9_-]/g,"");
+ return decodeChallenge(squashed);
+}
+function setModeUI(mode){
+ S.mode=mode;
+ document.querySelectorAll(".mode-btn").forEach(function(o){
+   o.setAttribute("aria-pressed",o.getAttribute("data-mode")===mode?"true":"false");
+ });
+}
+function acceptChallenge(c){
+ $("acceptError").hidden=true;
+ S.challenge={role:"acceptor",seed:c.seed,name:c.name,target:c.target,cards:c.cards};
+ S.unlocked=Math.max(S.unlocked,c.world);
+ setModeUI("duel");
+ toast("Beat "+c.name+"'s score of "+c.target+" on the same "+c.cards+" cards!");
+ startRun(c.world);
+}
+$("createChallengeBtn").addEventListener("click",function(){
+ var name=$("creatorName").value.trim()||"Challenger";
+ S.challenge={role:"creator",seed:Math.floor(Math.random()*2176782336),name:name,target:0,cards:15};
+ setModeUI("duel");
+ toast("Your 15 challenge cards are ready — set a big score!");
+ startRun(S.world);
+});
+$("acceptChallengeBtn").addEventListener("click",function(){
+ var c=parseChallengeInput($("pasteChallenge").value);
+ if(!c){
+   var err=$("acceptError");
+   err.textContent="That does not look like a valid challenge code. Paste the whole message your friend sent, or the code exactly as they shared it.";
+   err.hidden=false;
+   $("pasteChallenge").focus();
+   return;
+ }
+ acceptChallenge(c);
+});
+$("pasteChallenge").addEventListener("input",function(){$("acceptError").hidden=true;});
+/* incoming challenge in the address: ?duel=CODE or #duel=CODE */
+function checkIncomingChallenge(){
+ var m=(window.location.search+" "+window.location.hash).match(/duel=([A-Za-z0-9_-]+)/);
+ if(!m)return;
+ var c=decodeChallenge(m[1]);
+ if(!c)return;
+ $("pasteChallenge").value=m[1];
+ var box=$("incomingBox");
+ box.textContent="";
+ var b1=document.createElement("b");b1.textContent=c.name;
+ var b2=document.createElement("b");b2.textContent=String(c.target);
+ box.appendChild(document.createTextNode("\u2694 "));
+ box.appendChild(b1);
+ box.appendChild(document.createTextNode(" challenged you: score "));
+ box.appendChild(b2);
+ box.appendChild(document.createTextNode(" on the same "+c.cards+" cards ("+WORLDS[c.world].name+")."));
+ var btn=document.createElement("button");
+ btn.type="button";btn.className="btn gold";
+ btn.textContent="\u25B6\u00A0 Accept & play their cards";
+ btn.addEventListener("click",function(){acceptChallenge(c);});
+ box.appendChild(btn);
+ box.classList.add("on");
+ switchTab("screenVersus");
+}
+window.addEventListener("hashchange",checkIncomingChallenge);
+checkIncomingChallenge();
+
+/* ================= MONEY SLOT (owner codes only) ================= */
+function renderMoneySlot(){
+ var slot=$("moneySlot"),html="";
+ if(MONETIZATION.sponsor&&MONETIZATION.sponsor.url){
+   html+='<div class="ms-label">Sponsored</div><a href="'+MONETIZATION.sponsor.url+'" target="_blank" rel="sponsored nofollow noopener">'+
+     MONETIZATION.sponsor.label+(MONETIZATION.sponsor.note?"<small>"+MONETIZATION.sponsor.note+"</small>":"")+"</a>";
+ }
+ if(MONETIZATION.affiliateLinks&&MONETIZATION.affiliateLinks.length){
+   html+='<div class="ms-label">Recommended for founders · affiliate links</div>';
+   MONETIZATION.affiliateLinks.forEach(function(a){
+     if(a&&a.url)html+='<a href="'+a.url+'" target="_blank" rel="sponsored nofollow noopener">'+a.label+(a.note?"<small>"+a.note+"</small>":"")+"</a>";
+   });
+ }
+ if(MONETIZATION.adsenseClient&&MONETIZATION.adsenseSlot){
+   html+='<div class="ms-label">Advertisement</div><ins class="adsbygoogle" style="display:block" data-ad-client="'+MONETIZATION.adsenseClient+'" data-ad-slot="'+MONETIZATION.adsenseSlot+'" data-ad-format="auto" data-full-width-responsive="true"></ins>';
+ }
+ slot.innerHTML=html;
+ slot.hidden=!html;
+ if(MONETIZATION.adsenseClient&&MONETIZATION.adsenseSlot&&html){
+   if(!document.querySelector('script[src*="adsbygoogle"]')){
+     var sc=document.createElement("script");
+     sc.async=true;
+     sc.src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client="+encodeURIComponent(MONETIZATION.adsenseClient);
+     sc.crossOrigin="anonymous";
+     document.head.appendChild(sc);
+   }
+   try{(window.adsbygoogle=window.adsbygoogle||[]).push({});}catch(e){}
+ }
+}
+
+/* ================= RESET PROGRESS ================= */
+var resetArmed=false,resetTimer=null;
+$("resetBtn").addEventListener("click",function(){
+ if(!resetArmed){
+   resetArmed=true;
+   this.textContent="Tap again to erase ALL progress";
+   var btn=this;
+   resetTimer=setTimeout(function(){resetArmed=false;btn.textContent="Reset my progress";},4000);
+   return;
+ }
+ clearTimeout(resetTimer);resetArmed=false;
+ this.textContent="Reset my progress";
+ S.unlocked=0;S.best=0;S.cardsPlayed=0;S.runs=0;S.lessons={};S.lessonCounts={};S.xp=0;S.world=0;
+ S.playing=false;S.pending=null;S.savedRun=null;
+ $("backupCode").value="";
+ renderWorlds();renderJournal();renderMeters();saveProgress();updateSaveLine();
+ toast("Progress erased. Fresh empire, fresh start!");
+});
+$("showBackupBtn").addEventListener("click",function(){
+ $("backupCode").value=encodeBackup();
+ toast("Your backup code is ready — copy it somewhere safe.");
+});
+$("copyBackupBtn").addEventListener("click",function(){
+ if(!$("backupCode").value)$("backupCode").value=encodeBackup();
+ copyText($("backupCode").value,"Backup code copied — keep it safe!");
+});
+$("restoreBackupBtn").addEventListener("click",function(){
+ var d=decodeBackup($("backupCode").value);
+ if(!d){toast("That backup code does not look valid. Paste the whole code and try again.");return;}
+ applySnapshot(d);S.savedRun=null;
+ renderWorlds();renderJournal();renderMeters();saveProgress();updateSaveLine();
+ toast("Progress restored: Level "+tycoonLevel(S.xp)+", "+Object.keys(S.lessons).length+"/30 lessons.");
+});
+$("creatorName").addEventListener("input",saveProgress);
+$("acceptorName").addEventListener("input",saveProgress);
+
+/* ================= INIT ================= */
+loadProgress();
+if(S.sound){
+ $("soundBtn").setAttribute("aria-pressed","true");
+ $("soundWaves").setAttribute("opacity","1");
+}
+renderWorlds();renderJournal();renderMeters();
+updateSaveLine();updateSaveStatus();
+if(S.savedRun)restoreRun();
+</script>
+</body>
+</html>
